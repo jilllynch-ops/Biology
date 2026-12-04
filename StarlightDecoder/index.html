@@ -1,0 +1,1156 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Starlight Decoder</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: an observatory "lab log" — one stop at a time, sticky stop rail, docked calculator. Committed dark night-sky look shared with the Night Sky Time Machine. */
+:root {
+  --bg: #0A1024;
+  --panel: #121A34;
+  --panel-2: #18223F;
+  --line: #2A3657;
+  --ink: #ECEFF6;
+  --muted: #A6B0C8;
+  --amber: #F2A541;
+  --amber-ink: #1B1405;
+  --blue: #8DBBF2;
+  --good: #63D2A6;
+  --retry: #FF9E74;
+  --display: 'Space Grotesk', 'Trebuchet MS', Arial, sans-serif;
+  --body: 'Inter', Arial, sans-serif;
+  --mono: 'JetBrains Mono', 'Courier New', monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { background: var(--bg); color: var(--ink); }
+body { font-family: var(--body); font-size: 17px; line-height: 1.55; }
+#stars { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 30; background: var(--bg); }
+.gutter { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.wrap { max-width: 980px; margin: 0 auto; }
+h1, h2, h3 { font-family: var(--display); line-height: 1.12; margin: 0; text-wrap: balance; }
+p { margin: 0; }
+button, select, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.eyebrow { font-size: 13px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--amber); }
+.muted { color: var(--muted); }
+sup { font-size: 0.7em; line-height: 0; }
+
+/* Header + stop rail */
+header { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); }
+.head-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-block: 12px; }
+.brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.brand h1 { font-size: 20px; white-space: nowrap; }
+.brand .sub { font-size: 13px; color: var(--muted); white-space: nowrap; }
+.rail { display: flex; gap: 6px; padding-bottom: 12px; overflow-x: auto; scrollbar-width: none; }
+.rail::-webkit-scrollbar { display: none; }
+.rail button { flex: none; display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 6px 12px 6px 6px; font-size: 14px; color: var(--muted); }
+.rail button .n { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-family: var(--mono); font-size: 12px; background: var(--panel-2); color: var(--muted); }
+.rail button.done .n { background: var(--blue); color: var(--bg); }
+.rail button[aria-current="step"] { border-color: var(--amber); color: var(--ink); }
+.rail button[aria-current="step"] .n { background: var(--amber); color: var(--amber-ink); }
+.rail button:disabled { opacity: 0.45; cursor: not-allowed; }
+.progress-txt { font-family: var(--mono); font-size: 13px; color: var(--muted); white-space: nowrap; }
+
+main { position: relative; z-index: 1; padding-block: 28px 140px; }
+.stop { display: flex; flex-direction: column; gap: 22px; }
+.stop-head { display: flex; flex-direction: column; gap: 8px; }
+.stop-head h2 { font-size: clamp(30px, 5vw, 46px); }
+.lead { font-size: 19px; max-width: 64ch; }
+
+/* Worksheet tag: tells students where the writing goes */
+.ws { display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; background: var(--amber); color: var(--amber-ink); font-weight: 600; font-size: 14px; padding: 5px 12px; border-radius: 6px; }
+.ws svg { width: 16px; height: 16px; }
+
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 22px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.panel h3 { font-size: 21px; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; }
+.grid4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 14px; }
+
+.obj { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 8px; }
+.obj .name { font-family: var(--display); font-size: 22px; font-weight: 600; }
+.obj .dist { font-family: var(--mono); font-size: 18px; color: var(--blue); font-variant-numeric: tabular-nums; }
+.obj .note { font-size: 14px; color: var(--muted); }
+.obj svg { width: 44px; height: 44px; }
+
+.eq { font-family: var(--mono); font-size: clamp(20px, 3.4vw, 28px); font-weight: 600; }
+.eq b { color: var(--amber); font-weight: 600; }
+table.conv { border-collapse: collapse; font-variant-numeric: tabular-nums; width: 100%; }
+table.conv td { padding: 8px 0; border-bottom: 1px solid var(--line); }
+table.conv td:last-child { text-align: right; font-family: var(--mono); color: var(--blue); }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 10px; padding: 11px 18px; font-weight: 600; border: 1px solid var(--line); background: var(--panel-2); min-height: 44px; }
+.btn:hover { border-color: var(--blue); }
+.btn.primary { background: var(--amber); color: var(--amber-ink); border-color: var(--amber); }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn:disabled { opacity: 0.4; cursor: not-allowed; filter: none; }
+.btn.small { padding: 6px 12px; min-height: 36px; font-size: 14px; }
+.btn.ghost { background: transparent; }
+
+.gate { display: flex; align-items: center; gap: 12px; padding: 14px 18px; border: 1px dashed var(--amber); border-radius: 12px; background: color-mix(in srgb, var(--amber) 8%, transparent); }
+.gate input { width: 22px; height: 22px; accent-color: var(--amber); flex: none; }
+.gate label { font-weight: 600; cursor: pointer; }
+
+.navrow { display: flex; justify-content: space-between; gap: 12px; padding-top: 8px; flex-wrap: wrap; }
+
+/* Hints */
+.hints { display: flex; flex-direction: column; gap: 10px; }
+.hint { border-left: 3px solid var(--blue); background: var(--panel-2); padding: 10px 14px; border-radius: 0 10px 10px 0; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+
+/* Orion */
+.hero { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 24px; align-items: center; }
+.hero svg { width: 100%; height: auto; max-height: 420px; }
+@media (max-width: 720px) { .hero { grid-template-columns: 1fr; } .hero svg { max-height: 300px; } }
+.twinkle { animation: tw 2.6s ease-in-out infinite; transform-origin: 140px 150px; }
+@keyframes tw { 50% { opacity: 0.45; } }
+
+/* Event bank */
+.events { display: grid; gap: 8px; }
+.event { display: grid; grid-template-columns: 34px 1fr; gap: 10px; align-items: baseline; }
+.event .l { font-family: var(--mono); font-weight: 600; color: var(--amber); }
+.ly-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.ly-table th, .ly-table td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); }
+.ly-table th { font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 600; }
+.ly-table td.num { font-family: var(--mono); color: var(--blue); }
+.scroll-x { overflow-x: auto; }
+
+/* Deep Field counter */
+.overview { display: grid; grid-template-columns: 22px minmax(0, 1fr); grid-template-rows: auto auto; gap: 4px; }
+.collabels { grid-column: 2; display: grid; grid-template-columns: repeat(10, 1fr); text-align: center; font-family: var(--mono); font-size: 12px; color: var(--muted); }
+.rowlabels { display: grid; grid-template-rows: repeat(10, 1fr); font-family: var(--mono); font-size: 12px; color: var(--muted); text-align: center; align-items: center; }
+.strip { position: relative; aspect-ratio: 2000 / 960; max-width: 100%; border-radius: 8px; overflow: hidden; border: 1px solid var(--line); cursor: crosshair; }
+.strip img { width: 100%; height: 100%; display: block; }
+.strip svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { border: 1px solid var(--line); background: var(--panel-2); border-radius: 999px; padding: 6px 14px; font-size: 14px; min-height: 36px; }
+.chip[aria-pressed="true"] { background: var(--amber); color: var(--amber-ink); border-color: var(--amber); font-weight: 600; }
+.counter { display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 18px; align-items: start; }
+@media (max-width: 760px) { .counter { grid-template-columns: 1fr; } }
+.zoom { position: relative; width: 100%; aspect-ratio: 200 / 96; border-radius: 10px; overflow: hidden; border: 2px solid var(--amber); background: #000; touch-action: manipulation; }
+.zoom canvas { width: 100%; height: 100%; display: block; cursor: pointer; }
+.tally { display: flex; flex-direction: column; gap: 12px; }
+.tally .big { font-family: var(--display); font-size: 72px; font-weight: 700; line-height: 1; color: var(--amber); font-variant-numeric: tabular-nums; }
+.tally .row { display: flex; gap: 8px; flex-wrap: wrap; }
+.toggle { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.toggle input { width: 18px; height: 18px; accent-color: var(--blue); }
+ol.steps { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; }
+ol.steps li::marker { font-family: var(--mono); color: var(--amber); }
+
+/* Argue */
+.claims { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px; }
+.claim { background: var(--panel-2); border-radius: 12px; padding: 16px; display: flex; gap: 12px; }
+.claim .l { font-family: var(--display); font-size: 28px; font-weight: 700; color: var(--amber); line-height: 1; }
+
+/* Answer check */
+.check-group { display: flex; flex-direction: column; gap: 0; }
+.crow { display: grid; grid-template-columns: minmax(140px, 1.1fr) minmax(0, 1.4fr) minmax(130px, 1fr); gap: 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.crow .lbl { font-weight: 600; }
+.crow .lbl small { display: block; font-weight: 400; color: var(--muted); font-size: 13px; }
+.crow .inputs { display: flex; gap: 8px; min-width: 0; }
+.crow input[type="text"] { flex: 1; min-width: 0; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; font-family: var(--mono); font-size: 16px; }
+.crow select { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 9px 8px; font-size: 15px; }
+.crow .fb { font-size: 14px; display: flex; flex-direction: column; gap: 4px; }
+.fb .tag { font-weight: 700; display: inline-flex; gap: 6px; align-items: center; }
+.fb.ok .tag { color: var(--good); }
+.fb.off .tag { color: var(--retry); }
+.fb.close .tag { color: var(--amber); }
+.fb .why { color: var(--muted); }
+.sol { grid-column: 1 / -1; background: var(--panel-2); border-radius: 8px; padding: 10px 14px; font-family: var(--mono); font-size: 14px; color: var(--blue); }
+.linkbtn { background: none; border: 0; padding: 0; color: var(--blue); text-decoration: underline; font-size: 13px; align-self: flex-start; }
+@media (max-width: 680px) { .crow { grid-template-columns: 1fr; gap: 8px; } }
+.score { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.score .big { font-family: var(--display); font-size: 56px; font-weight: 700; color: var(--amber); line-height: 1; font-variant-numeric: tabular-nums; }
+.timeline-box { overflow-x: auto; }
+.timeline-box svg { min-width: 680px; width: 100%; height: auto; display: block; }
+.race { display: grid; grid-template-columns: 1fr; gap: 10px; }
+.race svg { width: 100%; height: 70px; display: block; }
+.race .clock { font-family: var(--mono); font-size: 28px; color: var(--amber); font-variant-numeric: tabular-nums; }
+
+/* Calculator */
+.calc-fab { position: fixed; z-index: 25; right: calc(16px + env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); display: flex; align-items: center; gap: 10px; background: var(--amber); color: var(--amber-ink); border: 0; border-radius: 999px; padding: 14px 20px; font-weight: 700; box-shadow: 0 8px 30px rgba(0,0,0,0.5); }
+.calc-fab svg { width: 20px; height: 20px; }
+.calc { position: fixed; z-index: 26; right: calc(16px + env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); width: 340px; max-width: calc(100vw - 32px); max-height: calc(100vh - 32px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); overflow-y: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 14px 50px rgba(0,0,0,0.6); padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+@media (max-width: 520px) {
+  .calc { right: 0; left: 0; bottom: 0; width: auto; max-width: none; border-radius: 18px 18px 0 0; padding: 14px max(14px, env(safe-area-inset-right, 0px)) calc(14px + env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left, 0px)); }
+}
+.calc-top { display: flex; justify-content: space-between; align-items: center; }
+.calc-top strong { font-family: var(--display); font-size: 16px; }
+.screen { background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; text-align: right; font-family: var(--mono); min-height: 86px; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; overflow-wrap: anywhere; }
+.screen .expr { color: var(--muted); font-size: 15px; min-height: 22px; }
+.screen .res { font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.screen .alt { font-size: 13px; color: var(--blue); min-height: 18px; }
+.screen.err .res { color: var(--retry); }
+.consts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+.consts button { background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 7px 6px; font-size: 12px; font-family: var(--mono); color: var(--blue); }
+.keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.keys button { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; min-height: 46px; font-family: var(--mono); font-size: 18px; }
+.keys button:active { transform: translateY(1px); }
+.keys .op { color: var(--amber); }
+.keys .fn { color: var(--blue); font-size: 15px; }
+.keys .eq-key { background: var(--amber); color: var(--amber-ink); border-color: var(--amber); font-weight: 700; }
+.tape { display: flex; flex-direction: column; gap: 4px; font-family: var(--mono); font-size: 13px; }
+.tape button { text-align: right; background: none; border: 0; border-top: 1px solid var(--line); padding: 6px 2px 2px; color: var(--muted); }
+.tape button:hover { color: var(--ink); }
+.tape .t-res { color: var(--ink); }
+
+.reset-row { display: flex; justify-content: center; padding-top: 30px; }
+@media (prefers-reduced-motion: reduce) { .twinkle { animation: none; } * { scroll-behavior: auto !important; } }
+
+/* Starlight Decoder additions */
+.bands { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); }
+.bands button { border: 0; min-height: 84px; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; padding: 8px 10px; font-weight: 700; font-size: 14px; color: #0A1024; text-align: left; }
+.bands button[aria-pressed="true"] { outline: 3px solid var(--ink); outline-offset: -3px; }
+.bands button span { font-family: var(--mono); font-weight: 400; font-size: 12px; }
+@media (max-width: 560px) { .bands button { min-height: 64px; padding: 6px; font-size: 12px; } .bands button span { display: none; } }
+.band-info { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); gap: 10px; }
+.band-info div { background: var(--panel-2); border-radius: 10px; padding: 10px 14px; }
+.band-info .k, .readouts .k { display: block; font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.band-info .v, .readouts .v { display: block; font-family: var(--mono); font-size: 20px; color: var(--amber); font-variant-numeric: tabular-nums; }
+.catcher { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 20px; align-items: center; }
+@media (max-width: 640px) { .catcher { grid-template-columns: 1fr; } }
+.star-view { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.star-dot { width: 120px; height: 120px; border-radius: 50%; transition: background 0.4s, box-shadow 0.4s; }
+.chartbox { width: 100%; aspect-ratio: 16 / 8; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.chartbox.wide { aspect-ratio: 16 / 7; }
+@media (max-width: 560px) { .chartbox, .chartbox.wide { aspect-ratio: 4 / 3; } }
+.chartbox canvas, .specbox canvas { width: 100%; height: 100%; display: block; }
+.row-btns { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.builder-top { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
+.swatch { width: 84px; height: 84px; border-radius: 50%; flex: none; transition: background 0.2s, box-shadow 0.2s; }
+.mono-amber { font-family: var(--mono); color: var(--amber); font-variant-numeric: tabular-nums; }
+input[type="range"] { width: 100%; accent-color: var(--amber); height: 28px; }
+.readouts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 10px; }
+.readouts div { background: var(--panel-2); border-radius: 10px; padding: 10px 14px; }
+.specbox { width: 100%; aspect-ratio: 10 / 2.2; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.specbox.tall { aspect-ratio: 10 / 4.4; }
+@media (max-width: 560px) { .specbox { aspect-ratio: 10 / 3.4; } .specbox.tall { aspect-ratio: 10 / 7; } }
+.mono-line { font-family: var(--mono); font-size: 14px; color: var(--blue); }
+.chip .sw { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+.elchecks { display: flex; gap: 6px 12px; flex-wrap: wrap; }
+.elchecks label { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; }
+.elchecks input { width: 18px; height: 18px; accent-color: var(--amber); }
+
+[hidden] { display: none !important; }
+</style>
+<canvas id="stars" aria-hidden="true"></canvas>
+
+<header>
+  <div class="gutter"><div class="wrap">
+    <div class="head-row">
+      <div class="brand">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#F2A541" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 18 12 6l9 12"/><path d="M7.5 12h9"/><path d="M5 15h14"/></svg>
+        <div><h1>Starlight Decoder</h1><div class="sub">Astronomy · Star spectra</div></div>
+      </div>
+      <div class="progress-txt" id="progressTxt">Stop 1 of 8</div>
+    </div>
+    <nav class="rail" id="rail" aria-label="Stops"></nav>
+  </div></div>
+</header>
+
+<main class="gutter"><div class="wrap">
+
+<!-- 1 HOOK -->
+<section class="stop" data-stop="0" aria-labelledby="h-0">
+  <div class="hero">
+    <div class="stop-head">
+      <span class="eyebrow">Stop 1 · The puzzle</span>
+      <h2 id="h-0">Same constellation. Different colors.</h2>
+      <p class="lead">Betelgeuse and Rigel are both in Orion. Betelgeuse glows orange-red. Rigel glows blue-white. Nobody has ever visited either star, but astronomers know how hot they are and what they’re made of. Today you’ll learn how, using only their light.</p>
+    </div>
+    <svg viewBox="0 0 600 720" role="img" aria-label="Orion with Betelgeuse glowing orange-red at the upper left and Rigel glowing blue-white at the lower right">
+      <defs>
+        <radialGradient id="gB"><stop offset="0" stop-color="#FFC58A"/><stop offset="0.45" stop-color="#FF8A3D"/><stop offset="1" stop-color="#FF8A3D" stop-opacity="0"/></radialGradient>
+        <radialGradient id="gR"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.45" stop-color="#A9C8FF"/><stop offset="1" stop-color="#A9C8FF" stop-opacity="0"/></radialGradient>
+      </defs>
+      <g stroke="#A6B0C8" stroke-width="2" opacity="0.4">
+        <line x1="300" y1="70" x2="140" y2="150"/><line x1="300" y1="70" x2="450" y2="180"/><line x1="140" y1="150" x2="240" y2="390"/><line x1="450" y1="180" x2="360" y2="350"/><line x1="240" y1="390" x2="300" y2="370"/><line x1="300" y1="370" x2="360" y2="350"/><line x1="240" y1="390" x2="190" y2="640"/><line x1="360" y1="350" x2="480" y2="610"/>
+      </g>
+      <circle cx="140" cy="150" r="62" fill="url(#gB)"/>
+      <circle cx="480" cy="610" r="56" fill="url(#gR)"/>
+      <g fill="#ECEFF6"><circle cx="300" cy="70" r="6"/><circle cx="450" cy="180" r="9"/><circle cx="240" cy="390" r="8"/><circle cx="300" cy="370" r="8"/><circle cx="360" cy="350" r="8"/><circle cx="190" cy="640" r="8"/></g>
+      <text x="212" y="120" fill="#FFB067" font-family="Space Grotesk, Arial, sans-serif" font-size="32" font-weight="700">Betelgeuse</text>
+      <text x="330" y="540" fill="#A9C8FF" font-family="Space Grotesk, Arial, sans-serif" font-size="32" font-weight="700">Rigel</text>
+    </svg>
+  </div>
+  <div class="panel">
+    <span class="ws"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Worksheet p1 · Part 1</span>
+    <h3>Predict: Why might two stars glow different colors? Which one do you think is hotter?</h3>
+    <p class="muted">Think about a stove burner or a campfire. Write your best guess on your worksheet.</p>
+  </div>
+  <div class="gate"><input type="checkbox" id="g-predict"><label for="g-predict">I wrote my prediction on the worksheet.</label></div>
+</section>
+
+<!-- 2 LIGHT & COLOR -->
+<section class="stop" data-stop="1" aria-labelledby="h-1" hidden>
+  <div class="stop-head">
+    <span class="eyebrow">Stop 2 · Light and color</span>
+    <h2 id="h-1">Every color is a different wavelength.</h2>
+    <p class="lead">Light travels as waves. The distance between wave crests is the wavelength, measured in nanometers (nm). Shorter waves carry more energy. Tap a color band to see its details.</p>
+    <span class="ws"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Worksheet p1 · Part 2</span>
+  </div>
+  <div class="panel">
+    <div class="bands" id="bands" role="group" aria-label="Color bands"></div>
+    <div class="band-info" id="bandInfo" aria-live="polite"></div>
+    <p class="muted" style="font-size:14px">In this lab, each color band is 50 nm wide so they’re easy to compare. In real light the colors blend smoothly with uneven boundaries.</p>
+  </div>
+  <div class="panel">
+    <h3>On your worksheet</h3>
+    <ol class="steps">
+      <li>Fill in each color’s wavelength range.</li>
+      <li>Rank the colors by energy: 1 = highest energy.</li>
+    </ol>
+  </div>
+</section>
+
+<!-- 3 PHOTON CATCHER -->
+<section class="stop" data-stop="2" aria-labelledby="h-2" hidden>
+  <div class="stop-head">
+    <span class="eyebrow">Stop 3 · Investigation 1</span>
+    <h2 id="h-2">Photon Catcher</h2>
+    <p class="lead">Light reaches us as tiny packets called photons. Catch photons from three mystery stars, sort them by color, and look at the shape of each star’s light.</p>
+    <span class="ws"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Worksheet p1–2 · Part 3</span>
+  </div>
+  <div class="panel">
+    <span class="eyebrow">1 · Pick a star</span>
+    <div class="chips" id="starChips" role="group" aria-label="Mystery stars"></div>
+    <div class="catcher">
+      <div class="star-view"><div class="star-dot" id="starDot"></div><p class="muted" id="starCaption" style="font-size:14px;text-align:center"></p></div>
+      <div style="min-width:0;display:flex;flex-direction:column;gap:12px">
+        <div class="chartbox"><canvas id="histCanvas" aria-label="Histogram of photons caught, by color"></canvas></div>
+        <div class="row-btns">
+          <button class="btn primary" id="catch50">Catch 50 photons</button>
+          <button class="btn" id="catch500">Catch 500 more</button>
+          <span class="muted" id="catchTotal" style="font-size:14px"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="panel">
+    <h3>On your worksheet</h3>
+    <ol class="steps">
+      <li>Catch 50 photons. Copy the count for each color into your table.</li>
+      <li>Draw the histogram for that star.</li>
+      <li>Press “Catch 500 more” to see the shape more clearly. Does the light <b>rise toward red</b>, stay <b>about flat</b>, or <b>fall toward red</b>?</li>
+      <li>Repeat for all three stars.</li>
+    </ol>
+    <p class="muted" style="font-size:14px">Your counts will be a little different from your neighbor’s. Real data always has some randomness. That’s why catching more photons makes the pattern clearer.</p>
+  </div>
+  <div class="gate"><input type="checkbox" id="g-catch"><label for="g-catch">I recorded counts and drew histograms for all three stars.</label></div>
+</section>
+
+<!-- 4 STAR BUILDER -->
+<section class="stop" data-stop="3" aria-labelledby="h-3" hidden>
+  <div class="stop-head">
+    <span class="eyebrow">Stop 4 · Investigation 2</span>
+    <h2 id="h-3">Star Builder</h2>
+    <p class="lead">A star’s temperature sets the shape of its light. Slide the temperature and watch where the light peaks, even when the peak is outside the colors our eyes can see.</p>
+    <span class="ws"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Worksheet p3 · Part 4</span>
+  </div>
+  <div class="panel">
+    <div class="builder-top">
+      <div class="swatch" id="swatch" aria-hidden="true"></div>
+      <div style="flex:1;min-width:220px;display:flex;flex-direction:column;gap:6px">
+        <label for="tempSlider" style="font-weight:600">Star temperature: <span id="tempVal" class="mono-amber">5,800 K</span></label>
+        <input type="range" id="tempSlider" min="0" max="1000" value="500">
+        <div class="row-btns"><button class="btn small" id="tDown" aria-label="Lower temperature by 100 K">− 100 K</button><button class="btn small" id="tUp" aria-label="Raise temperature by 100 K">+ 100 K</button></div>
+      </div>
+    </div>
+    <div class="chartbox wide"><canvas id="bbCanvas" aria-label="Graph of how much light the star gives off at each wavelength, from ultraviolet through visible to infrared"></canvas></div>
+    <div class="readouts">
+      <div><span class="k">Peak wavelength</span><span class="v" id="rPeak">500 nm</span></div>
+      <div><span class="k">Peak is in the</span><span class="v" id="rRegion">visible</span></div>
+      <div><span class="k">Each m² of surface vs. the Sun</span><span class="v" id="rBright">1.0×</span></div>
+    </div>
+  </div>
+  <div class="panel">
+    <span class="eyebrow">Match the mystery stars</span>
+    <div class="chips" id="compareChips" role="group" aria-label="Compare with a mystery star"></div>
+    <p class="muted" style="font-size:14px">Pick a star to lay its photon pattern over the graph as outlined bars. Move the slider until the curve’s shape across the colors matches the bars.</p>
+    <ol class="steps">
+      <li>For each star, record the temperature that matches, its peak wavelength, and whether the peak is in the ultraviolet, visible, or infrared.</li>
+      <li>Hotter surfaces shine much brighter. Use the calculator: how many times brighter is each m² of Star 3 than Star 1? Divide the temperatures, then raise that number to the 4th power. On the calculator: press =, then Ans × Ans × Ans × Ans =.</li>
+    </ol>
+    <div id="revealBox" class="hint" hidden></div>
+    <button class="btn small ghost" id="revealBtn" style="align-self:flex-start">Reveal the real stars</button>
+  </div>
+</section>
+
+<!-- 5 SPECTROSCOPE -->
+<section class="stop" data-stop="4" aria-labelledby="h-4" hidden>
+  <div class="stop-head">
+    <span class="eyebrow">Stop 5 · Investigation 3</span>
+    <h2 id="h-4">Every element has a barcode.</h2>
+    <p class="lead">Heat a gas and it glows only at certain exact wavelengths: bright lines unique to that element. Shine starlight through the same gas and those exact wavelengths go missing: dark lines.</p>
+    <span class="ws"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Worksheet p3 · Part 5</span>
+  </div>
+  <div class="panel">
+    <span class="eyebrow">Gas tube</span>
+    <div class="chips" id="elChips" role="group" aria-label="Elements"></div>
+    <div class="chips" role="group" aria-label="Kind of spectrum">
+      <button class="chip" id="modeEm" aria-pressed="true">Glowing gas (bright lines)</button>
+      <button class="chip" id="modeAb" aria-pressed="false">Starlight through gas (dark lines)</button>
+    </div>
+    <div class="specbox"><canvas id="specCanvas" aria-label="Spectrum of the selected element"></canvas></div>
+    <p id="elLines" class="mono-line"></p>
+  </div>
+  <div class="panel">
+    <h3>On your worksheet</h3>
+    <ol class="steps">
+      <li>Look at hydrogen in both modes. What do you notice about where the lines are?</li>
+      <li>Why does it make sense that a gas absorbs the same colors it gives off?</li>
+    </ol>
+  </div>
+</section>
+
+<!-- 6 DECODER -->
+<section class="stop" data-stop="5" aria-labelledby="h-5" hidden>
+  <div class="stop-head">
+    <span class="eyebrow">Stop 6 · Mystery stars</span>
+    <h2 id="h-5">Decode the starlight.</h2>
+    <p class="lead">Each mystery star’s light has dark lines. Turn on element barcodes and slide your eyes down the guide lines. An element is in the star only if <b>all</b> of its lines match.</p>
+    <span class="ws"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Worksheet p3–4 · Part 5</span>
+  </div>
+  <div class="panel">
+    <span class="eyebrow">1 · Pick a mystery object</span>
+    <div class="chips" id="mysChips" role="group" aria-label="Mystery objects"></div>
+    <span class="eyebrow">2 · Turn on element barcodes</span>
+    <div class="chips" id="ovChips" role="group" aria-label="Element barcodes"></div>
+    <div class="specbox tall"><canvas id="decCanvas" aria-label="Mystery spectrum with element barcodes underneath for comparison"></canvas></div>
+  </div>
+  <div class="panel">
+    <h3>On your worksheet</h3>
+    <ol class="steps">
+      <li>Check off the elements in Stars A, B and C.</li>
+      <li>Which element shows up in every star? What does that suggest about what stars are mostly made of?</li>
+      <li>The Mystery Galaxy is strange. Its lines look like a familiar element, but none line up. What could be going on? Make your best guess.</li>
+    </ol>
+  </div>
+</section>
+
+<!-- 7 EXPLAIN -->
+<section class="stop" data-stop="6" aria-labelledby="h-6" hidden>
+  <div class="stop-head">
+    <span class="eyebrow">Stop 7 · Explain</span>
+    <h2 id="h-6">What can starlight tell us?</h2>
+    <p class="lead">Pick Mystery Star A, B or C. Using your evidence, explain what it’s made of and how you know. This part happens on paper.</p>
+    <span class="ws"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Worksheet p4 · Part 6</span>
+  </div>
+  <div class="claims">
+    <div class="claim"><span class="l">C</span><span>Claim: what is the star made of?</span></div>
+    <div class="claim"><span class="l">E</span><span>Evidence: which lines matched which elements?</span></div>
+    <div class="claim"><span class="l">R</span><span>Reasoning: why do matching lines prove an element is there?</span></div>
+  </div>
+  <div class="gate"><input type="checkbox" id="g-explain"><label for="g-explain">I finished Part 6 on my worksheet.</label></div>
+</section>
+
+<!-- 8 CHECK -->
+<section class="stop" data-stop="7" aria-labelledby="h-7" hidden>
+  <div class="stop-head">
+    <span class="eyebrow">Stop 8 · Check your answers</span>
+    <h2 id="h-7">How close did you get?</h2>
+    <p class="lead">Copy your answers from your worksheet, then check. Put a ✓ by each one that’s on target and fix the rest in a different color.</p>
+  </div>
+  <div class="panel"><h3>Part 2 · Light and color</h3><div class="check-group" id="cg2"></div></div>
+  <div class="panel"><h3>Part 3 · Photon Catcher: the shape of each star’s light</h3><div class="check-group" id="cg3"></div></div>
+  <div class="panel"><h3>Part 4 · Star Builder</h3><div class="check-group" id="cg4"></div></div>
+  <div class="panel"><h3>Part 5 · Mystery stars: which elements?</h3><div class="check-group" id="cg5"></div></div>
+  <div style="display:flex;gap:12px;flex-wrap:wrap">
+    <button class="btn primary" id="checkAll">Check my answers</button>
+    <button class="btn" id="showAll">Show all explanations</button>
+  </div>
+  <div class="panel" id="scorePanel" hidden>
+    <div class="score"><div class="big" id="scoreBig">0/0</div><p id="scoreMsg"></p></div>
+  </div>
+</section>
+
+<div class="navrow">
+  <button class="btn" id="prevBtn">Back</button>
+  <button class="btn primary" id="nextBtn">Next stop</button>
+</div>
+<div class="reset-row"><button class="linkbtn" id="resetBtn">Start over (clears saved progress on this device)</button></div>
+
+</div></main>
+
+<button class="calc-fab" id="calcFab" aria-expanded="false" aria-controls="calc">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/></svg>
+  Calculator
+</button>
+
+<div class="calc" id="calc" role="dialog" aria-label="Calculator" hidden>
+  <div class="calc-top"><strong>Calculator</strong><button class="btn small ghost" id="calcClose">Close</button></div>
+  <div class="screen" id="screen" aria-live="polite"><div class="expr" id="cExpr"></div><div class="res" id="cRes">0</div><div class="alt" id="cAlt"></div></div>
+  <div class="consts">
+    <button data-c="300000">c = 300,000 km/s</button>
+    <button data-c="31500000">1 yr = 31,500,000 s</button>
+    <button data-c="60">1 min = 60 s</button>
+    <button data-c="3600">1 hr = 3,600 s</button>
+  </div>
+  <div class="keys" id="keys">
+    <button data-k="C" class="fn">C</button><button data-k="back" class="fn" aria-label="Delete">⌫</button><button data-k="E" class="fn" aria-label="times ten to the power">EE</button><button data-k="÷" class="op" aria-label="divide">÷</button>
+    <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button><button data-k="×" class="op" aria-label="times">×</button>
+    <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button><button data-k="−" class="op" aria-label="minus">−</button>
+    <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button><button data-k="+" class="op" aria-label="plus">+</button>
+    <button data-k="0">0</button><button data-k=".">.</button><button data-k="Ans" class="fn">Ans</button><button data-k="=" class="eq-key" aria-label="equals">=</button>
+  </div>
+  <div class="tape" id="tape"></div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var KEY = "starlight-decoder-v1";
+  var STOPS = ["Puzzle", "Light & color", "Photon Catcher", "Star Builder", "Barcodes", "Mystery stars", "Explain", "Check"];
+  var state = { step: 0, reached: 0, gates: {}, star: 0, catches: [null, null, null], temp: 5800, compare: -1, el: "H", mode: "em", mys: "A", ov: {}, inputs: {}, checked: false, reveal: false };
+  try { var saved = JSON.parse(localStorage.getItem(KEY) || "null"); if (saved && typeof saved === "object") Object.assign(state, saved); } catch (e) {}
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* ---------- physics ---------- */
+  var C2 = 1.4388e7; // nm*K
+  function planck(nm, T) { return 1 / (Math.pow(nm, 5) * (Math.exp(C2 / (nm * T)) - 1)); }
+  var BANDS = [
+    { name: "Violet", lo: 400, hi: 450, col: "#8B5CF6" },
+    { name: "Blue", lo: 450, hi: 500, col: "#3B82F6" },
+    { name: "Green", lo: 500, hi: 550, col: "#22C55E" },
+    { name: "Yellow", lo: 550, hi: 600, col: "#FACC15" },
+    { name: "Orange", lo: 600, hi: 650, col: "#FB923C" },
+    { name: "Red", lo: 650, hi: 700, col: "#EF4444" }
+  ];
+  function bandShares(T) {
+    var v = BANDS.map(function (b) { var s = 0; for (var i = 0; i < 50; i++) s += planck(b.lo + i + 0.5, T); return s; });
+    var tot = v.reduce(function (a, b) { return a + b; }, 0);
+    return v.map(function (x) { return x / tot; });
+  }
+  function kelvinRGB(T) {
+    var t = T / 100, r, g, b;
+    r = t <= 66 ? 255 : 329.698727446 * Math.pow(t - 60, -0.1332047592);
+    g = t <= 66 ? 99.4708025861 * Math.log(t) - 161.1195681661 : 288.1221695283 * Math.pow(t - 60, -0.0755148492);
+    b = t >= 66 ? 255 : (t <= 19 ? 0 : 138.5177312231 * Math.log(t - 10) - 305.0447927307);
+    function c(x) { return Math.max(0, Math.min(255, Math.round(x))); }
+    return "rgb(" + c(r) + "," + c(g) + "," + c(b) + ")";
+  }
+  function starColor(T) {
+    // True star tints are pale on screens; deepen them (push away from white) so red, white and blue stars read clearly.
+    var m = kelvinRGB(T).match(/\d+/g).map(Number);
+    var k = 3;
+    var c = m.map(function (v) { return Math.max(0, Math.min(255, Math.round(255 - (255 - v) * k))); });
+    return "rgb(" + c.join(",") + ")";
+  }
+  function waveRGB(w) {
+    var r = 0, g = 0, b = 0;
+    if (w >= 380 && w < 440) { r = -(w - 440) / 60; b = 1; }
+    else if (w < 490) { g = (w - 440) / 50; b = 1; }
+    else if (w < 510) { g = 1; b = -(w - 510) / 20; }
+    else if (w < 580) { r = (w - 510) / 70; g = 1; }
+    else if (w < 645) { r = 1; g = -(w - 645) / 65; }
+    else { r = 1; }
+    var f = w < 420 ? 0.35 + 0.65 * (w - 380) / 40 : (w > 680 ? Math.max(0.3, 0.3 + 0.7 * (730 - w) / 50) : 1);
+    function c(x) { return Math.round(255 * Math.pow(Math.max(0, x * f), 0.8)); }
+    return "rgb(" + c(r) + "," + c(g) + "," + c(b) + ")";
+  }
+  var STARS = [
+    { label: "Star 1", T: 3600, real: "Betelgeuse" },
+    { label: "Star 2", T: 5800, real: "the Sun" },
+    { label: "Star 3", T: 12000, real: "Rigel" }
+  ];
+  var ELEMENTS = {
+    H: { name: "Hydrogen", lines: [410.2, 434.0, 486.1, 656.3], col: "#F2A541" },
+    He: { name: "Helium", lines: [447.1, 471.3, 492.2, 501.6, 587.6, 667.8], col: "#8DBBF2" },
+    Na: { name: "Sodium", lines: [589.0, 589.6], col: "#FACC15" },
+    Ca: { name: "Calcium", lines: [393.4, 396.8, 422.7], col: "#C4A7FF" },
+    Hg: { name: "Mercury", lines: [404.7, 435.8, 546.1, 577.0, 579.1], col: "#63D2A6" }
+  };
+  var MYSTERY = {
+    A: { label: "Star A", els: ["H", "He"] },
+    B: { label: "Star B", els: ["H", "Na", "Ca"] },
+    C: { label: "Star C", els: ["H", "Hg"] },
+    G: { label: "Mystery Galaxy", els: ["H"], z: 0.1 }
+  };
+  function mysteryLines(k) {
+    var m = MYSTERY[k], out = [];
+    m.els.forEach(function (e) { ELEMENTS[e].lines.forEach(function (l) { out.push(l * (1 + (m.z || 0))); }); });
+    return out;
+  }
+  var SPEC_LO = 380, SPEC_HI = 730;
+
+  /* ---------- canvas helper ---------- */
+  function setup(cv) {
+    var r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    cv.width = Math.max(1, Math.round(r.width * dpr)); cv.height = Math.max(1, Math.round(r.height * dpr));
+    var ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx: ctx, w: r.width, h: r.height };
+  }
+  var FONT = "Inter, Arial, sans-serif", MONO = "'JetBrains Mono', 'Courier New', monospace";
+
+  /* ---------- starfield ---------- */
+  var sc = $("#stars");
+  function drawStars() {
+    var s = setup(sc), ctx = s.ctx, seed = 11;
+    function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+    ctx.clearRect(0, 0, s.w, s.h);
+    var n = Math.round(s.w * s.h / 5000);
+    for (var i = 0; i < n; i++) {
+      ctx.globalAlpha = 0.15 + rnd() * 0.5;
+      ctx.fillStyle = rnd() > 0.9 ? "#F2A541" : (rnd() > 0.8 ? "#8DBBF2" : "#ECEFF6");
+      ctx.beginPath(); ctx.arc(rnd() * s.w, rnd() * s.h, rnd() * 1.3 + 0.3, 0, 6.283); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+  drawStars();
+
+  /* ---------- navigation ---------- */
+  var rail = $("#rail");
+  STOPS.forEach(function (name, i) {
+    var b = document.createElement("button"); b.type = "button";
+    b.innerHTML = '<span class="n">' + (i + 1) + "</span>" + name;
+    b.addEventListener("click", function () { go(i); });
+    rail.appendChild(b);
+  });
+  function gateOk(step) {
+    if (step === 0) return !!state.gates.predict;
+    if (step === 2) return !!state.gates.catch;
+    if (step === 6) return !!state.gates.explain;
+    return true;
+  }
+  function go(i) {
+    if (i < 0 || i >= STOPS.length || i > state.reached) return;
+    state.step = i; save(); render();
+    window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
+    var h = $("#h-" + i); if (h) { h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); }
+    requestAnimationFrame(redrawVisible);
+  }
+  function render() {
+    $$(".stop").forEach(function (s) { s.hidden = Number(s.dataset.stop) !== state.step; });
+    $$("button", rail).forEach(function (b, i) {
+      b.disabled = i > state.reached;
+      b.classList.toggle("done", i < state.reached && i !== state.step);
+      if (i === state.step) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current");
+    });
+    var cur = $$("button", rail)[state.step]; if (cur) cur.scrollIntoView({ block: "nearest", inline: "nearest" });
+    $("#progressTxt").textContent = "Stop " + (state.step + 1) + " of " + STOPS.length;
+    $("#prevBtn").disabled = state.step === 0;
+    var next = $("#nextBtn");
+    next.hidden = state.step === STOPS.length - 1;
+    next.disabled = !gateOk(state.step);
+    next.textContent = state.step === STOPS.length - 2 ? "Go to answer check" : "Next stop";
+  }
+  $("#prevBtn").addEventListener("click", function () { go(state.step - 1); });
+  $("#nextBtn").addEventListener("click", function () {
+    if (!gateOk(state.step)) return;
+    state.reached = Math.max(state.reached, state.step + 1); go(state.step + 1);
+  });
+  [["g-predict", "predict"], ["g-catch", "catch"], ["g-explain", "explain"]].forEach(function (p) {
+    var el = document.getElementById(p[0]);
+    el.checked = !!state.gates[p[1]];
+    el.addEventListener("change", function () { state.gates[p[1]] = el.checked; save(); render(); });
+  });
+  function redrawVisible() {
+    if (state.step === 2) drawHist();
+    if (state.step === 3) drawBB();
+    if (state.step === 4) drawSpec();
+    if (state.step === 5) drawDecoder();
+  }
+  var rt; window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(function () { drawStars(); redrawVisible(); }, 120); });
+
+  function chips(container, items, getActive, onPick, multi) {
+    container.innerHTML = "";
+    items.forEach(function (it) {
+      var b = document.createElement("button"); b.type = "button"; b.className = "chip";
+      b.innerHTML = (it.sw ? '<span class="sw" style="background:' + it.sw + '"></span>' : "") + it.label;
+      b.dataset.key = it.key;
+      b.addEventListener("click", function () { onPick(it.key); paint(); });
+      container.appendChild(b);
+    });
+    function paint() { $$(".chip", container).forEach(function (b) { b.setAttribute("aria-pressed", getActive(b.dataset.key) ? "true" : "false"); }); }
+    paint();
+    return paint;
+  }
+
+  /* ---------- stop 2: bands ---------- */
+  var bandsEl = $("#bands"), selBand = 0;
+  BANDS.forEach(function (b, i) {
+    var btn = document.createElement("button"); btn.type = "button";
+    btn.style.background = b.col;
+    btn.innerHTML = b.name + "<span>" + b.lo + "–" + b.hi + " nm</span>";
+    btn.addEventListener("click", function () { selBand = i; paintBands(); });
+    bandsEl.appendChild(btn);
+  });
+  function paintBands() {
+    $$("button", bandsEl).forEach(function (b, i) { b.setAttribute("aria-pressed", i === selBand ? "true" : "false"); });
+    var b = BANDS[selBand], mid = (b.lo + b.hi) / 2, ev = 1240 / mid;
+    $("#bandInfo").innerHTML =
+      "<div><span class='k'>Color</span><span class='v'>" + b.name + "</span></div>" +
+      "<div><span class='k'>Wavelength</span><span class='v'>" + b.lo + "–" + b.hi + " nm</span></div>" +
+      "<div><span class='k'>Energy per photon</span><span class='v'>≈ " + ev.toFixed(1) + " eV</span></div>" +
+      "<div><span class='k'>Compared with red</span><span class='v'>" + (ev / (1240 / 675)).toFixed(2) + "× the energy</span></div>";
+  }
+  paintBands();
+
+  /* ---------- stop 3: photon catcher ---------- */
+  var paintStarChips = chips($("#starChips"), STARS.map(function (s, i) { return { key: String(i), label: s.label, sw: starColor(s.T) }; }),
+    function (k) { return Number(k) === state.star; },
+    function (k) { state.star = Number(k); save(); showStar(); });
+  var anim = null;
+  function showStar() {
+    var s = STARS[state.star], col = starColor(s.T);
+    var dot = $("#starDot");
+    dot.style.background = "radial-gradient(circle at 50% 50%, #ffffff 0%, " + col + " 45%, rgba(0,0,0,0) 72%)";
+    dot.style.boxShadow = "0 0 60px 10px " + col.replace("rgb", "rgba").replace(")", ",0.35)");
+    $("#starCaption").textContent = s.label;
+    drawHist();
+  }
+  function sample(T, n) {
+    var p = bandShares(T), out = [0, 0, 0, 0, 0, 0];
+    for (var i = 0; i < n; i++) { var r = Math.random(), acc = 0; for (var j = 0; j < 6; j++) { acc += p[j]; if (r < acc || j === 5) { out[j]++; break; } } }
+    return out;
+  }
+  function seqFromCounts(c) { var seq = []; c.forEach(function (n, j) { for (var i = 0; i < n; i++) seq.push(j); }); for (var k = seq.length - 1; k > 0; k--) { var r = Math.floor(Math.random() * (k + 1)); var t = seq[k]; seq[k] = seq[r]; seq[r] = t; } return seq; }
+  function animateIn(target, base, done) {
+    if (anim) cancelAnimationFrame(anim);
+    var seq = seqFromCounts(target), shown = base.slice(), start = performance.now(), dur = reduceMotion ? 0 : 1800;
+    function frame(now) {
+      var k = dur === 0 ? seq.length : Math.min(seq.length, Math.floor((now - start) / dur * seq.length));
+      var cur = base.slice(); for (var i = 0; i < k; i++) cur[seq[i]]++;
+      drawHist(cur, k < seq.length ? seq[k - 1] : -1);
+      if (k < seq.length) anim = requestAnimationFrame(frame); else { anim = null; done(); }
+    }
+    anim = requestAnimationFrame(frame);
+  }
+  $("#catch50").addEventListener("click", function () {
+    var s = STARS[state.star], c = sample(s.T, 50);
+    animateIn(c, [0, 0, 0, 0, 0, 0], function () { state.catches[state.star] = { c50: c, total: c.slice() }; save(); drawHist(); });
+  });
+  $("#catch500").addEventListener("click", function () {
+    var s = STARS[state.star], cur = state.catches[state.star];
+    if (!cur) { $("#catchTotal").textContent = "Catch 50 first and record your counts."; return; }
+    var add = sample(s.T, 500), target = add;
+    animateIn(target, cur.total, function () { cur.total = cur.total.map(function (x, i) { return x + add[i]; }); save(); drawHist(); });
+  });
+  function drawHist(live, flash) {
+    var cv = $("#histCanvas"); if (!cv.getBoundingClientRect().width) return;
+    var s = setup(cv), ctx = s.ctx, W = s.w, H = s.h;
+    ctx.clearRect(0, 0, W, H);
+    var cur = state.catches[state.star];
+    var counts = live || (cur ? cur.total : [0, 0, 0, 0, 0, 0]);
+    var total = counts.reduce(function (a, b) { return a + b; }, 0);
+    var L = 44, R = 12, T = 28, B = 46, cw = (W - L - R) / 6;
+    var max = Math.max(5, Math.max.apply(null, counts));
+    var step = max <= 20 ? 5 : max <= 50 ? 10 : max <= 120 ? 20 : 50;
+    max = Math.ceil(max / step) * step;
+    ctx.font = "12px " + MONO; ctx.fillStyle = "#A6B0C8"; ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    for (var y = 0; y <= max; y += step) {
+      var py = T + (H - T - B) * (1 - y / max);
+      ctx.strokeStyle = "#2A3657"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(L, py); ctx.lineTo(W - R, py); ctx.stroke();
+      ctx.fillText(String(y), L - 6, py);
+    }
+    BANDS.forEach(function (b, i) {
+      var x = L + i * cw + cw * 0.14, bw = cw * 0.72, hgt = (H - T - B) * counts[i] / max;
+      ctx.fillStyle = b.col; ctx.globalAlpha = flash === i ? 1 : 0.9;
+      ctx.fillRect(x, H - B - hgt, bw, hgt); ctx.globalAlpha = 1;
+      ctx.fillStyle = "#ECEFF6"; ctx.textAlign = "center"; ctx.textBaseline = "bottom"; ctx.font = "600 13px " + MONO;
+      if (counts[i] > 0) ctx.fillText(String(counts[i]), x + bw / 2, H - B - hgt - 3);
+      ctx.fillStyle = "#A6B0C8"; ctx.textBaseline = "top"; ctx.font = "12px " + FONT;
+      ctx.fillText(W < 420 ? b.name.slice(0, 1) : b.name, x + bw / 2, H - B + 8);
+    });
+    ctx.textAlign = "left"; ctx.textBaseline = "top"; ctx.fillStyle = "#A6B0C8"; ctx.font = "12px " + FONT;
+    ctx.fillText("photons", 6, 2);
+    var label = !cur && !live ? "No photons caught yet" : (cur && !live ? (total === 50 ? "50 photons: record these counts" : total + " photons caught") : "");
+    $("#catchTotal").textContent = label;
+  }
+
+  /* ---------- stop 4: star builder ---------- */
+  var slider = $("#tempSlider"), TMIN = 2500, TMAX = 30000;
+  function sToT(v) { return Math.round(Math.exp(Math.log(TMIN) + (Math.log(TMAX) - Math.log(TMIN)) * v / 1000) / 100) * 100; }
+  function tToS(T) { return Math.round((Math.log(T) - Math.log(TMIN)) / (Math.log(TMAX) - Math.log(TMIN)) * 1000); }
+  slider.value = tToS(state.temp);
+  slider.addEventListener("input", function () { state.temp = sToT(Number(slider.value)); save(); drawBB(); });
+  function nudge(d) { state.temp = Math.max(TMIN, Math.min(TMAX, state.temp + d)); slider.value = tToS(state.temp); save(); drawBB(); }
+  $("#tDown").addEventListener("click", function () { nudge(-100); });
+  $("#tUp").addEventListener("click", function () { nudge(100); });
+  var paintCompare = chips($("#compareChips"), [{ key: "-1", label: "None" }].concat(STARS.map(function (s, i) { return { key: String(i), label: "Compare with " + s.label, sw: starColor(s.T) }; })),
+    function (k) { return Number(k) === state.compare; },
+    function (k) { state.compare = Number(k); save(); drawBB(); });
+  function drawBB() {
+    var T = state.temp, col = starColor(T);
+    $("#tempVal").textContent = T.toLocaleString("en-US") + " K";
+    var sw = $("#swatch"); sw.style.background = col; sw.style.boxShadow = "0 0 40px 6px " + col.replace("rgb", "rgba").replace(")", ",0.4)");
+    var peak = 2898000 / T;
+    $("#rPeak").textContent = Math.round(peak).toLocaleString("en-US") + " nm";
+    $("#rRegion").textContent = peak < 400 ? "ultraviolet" : (peak > 700 ? "infrared" : "visible");
+    var br = Math.pow(T / 5800, 4);
+    $("#rBright").textContent = (br < 10 ? br.toFixed(2) : Math.round(br).toLocaleString("en-US")) + "×";
+    $("#tempSlider").setAttribute("aria-valuetext", T + " kelvin, peak at " + Math.round(peak) + " nanometers");
+    var cv = $("#bbCanvas"); if (!cv.getBoundingClientRect().width) return;
+    var s = setup(cv), ctx = s.ctx, W = s.w, H = s.h;
+    ctx.clearRect(0, 0, W, H);
+    var L = 16, R = 16, Tp = 30, B = 40, X0 = 50, X1 = 1600;
+    function X(nm) { return L + (nm - X0) / (X1 - X0) * (W - L - R); }
+    var maxv = planck(Math.max(X0, Math.min(X1, peak)), T);
+    function Y(v) { return H - B - (H - Tp - B) * v / maxv; }
+    // visible band shading
+    for (var w = 400; w < 700; w += 2) { ctx.fillStyle = waveRGB(w); ctx.globalAlpha = 0.28; ctx.fillRect(X(w), Tp, X(w + 2) - X(w) + 0.5, H - Tp - B); }
+    ctx.globalAlpha = 1;
+    // region labels
+    ctx.font = "600 12px " + FONT; ctx.textBaseline = "top"; ctx.textAlign = "center"; ctx.fillStyle = "#A6B0C8";
+    ctx.fillText("ULTRAVIOLET", (X(X0) + X(400)) / 2, 8); ctx.fillText("VISIBLE", (X(400) + X(700)) / 2, 8); ctx.fillText("INFRARED", (X(700) + X(X1)) / 2, 8);
+    // axis
+    ctx.strokeStyle = "#A6B0C8"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(L, H - B); ctx.lineTo(W - R, H - B); ctx.stroke();
+    ctx.font = "11px " + MONO; ctx.fillStyle = "#A6B0C8";
+    [200, 400, 700, 1000, 1500].forEach(function (nm) { ctx.beginPath(); ctx.moveTo(X(nm), H - B); ctx.lineTo(X(nm), H - B + 5); ctx.stroke(); ctx.fillText(nm + " nm", X(nm), H - B + 8); });
+    // comparison bars
+    if (state.compare >= 0) {
+      var target = bandShares(STARS[state.compare].T), mine = bandShares(T);
+      var meanMine = 0; BANDS.forEach(function (b, i) { meanMine += planck((b.lo + b.hi) / 2, T); }); meanMine /= 6;
+      BANDS.forEach(function (b, i) {
+        var v = target[i] * 6 * meanMine, y = Y(v);
+        ctx.strokeStyle = "#ECEFF6"; ctx.lineWidth = 2; ctx.setLineDash([5, 3]);
+        ctx.strokeRect(X(b.lo) + 1, y, X(b.hi) - X(b.lo) - 2, H - B - y);
+        ctx.setLineDash([]);
+      });
+      ctx.fillStyle = "#ECEFF6"; ctx.font = "12px " + FONT; ctx.textAlign = "left";
+      ctx.fillText("Outlined bars: " + STARS[state.compare].label + "’s photon pattern", X(720), Tp + 6);
+    }
+    // curve
+    ctx.beginPath();
+    for (var px = 0; px <= W - L - R; px += 2) { var nm = X0 + px / (W - L - R) * (X1 - X0), y = Y(planck(nm, T)); if (px === 0) ctx.moveTo(L + px, y); else ctx.lineTo(L + px, y); }
+    ctx.strokeStyle = "#F2A541"; ctx.lineWidth = 3; ctx.stroke();
+    // peak marker
+    if (peak >= X0 && peak <= X1) {
+      ctx.setLineDash([4, 4]); ctx.strokeStyle = "#F2A541"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(X(peak), Tp + 18); ctx.lineTo(X(peak), H - B); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = "#F2A541"; ctx.font = "600 12px " + MONO; ctx.textAlign = peak > 1300 ? "right" : "left";
+      ctx.fillText("peak " + Math.round(peak) + " nm", X(peak) + (peak > 1300 ? -6 : 6), Tp + 22);
+    } else {
+      ctx.fillStyle = "#F2A541"; ctx.font = "600 12px " + MONO; ctx.textAlign = "left";
+      ctx.fillText("◀ peak " + Math.round(peak) + " nm (off the left edge)", L + 4, Tp + 22);
+    }
+  }
+  function paintReveal() {
+    var box = $("#revealBox"), btn = $("#revealBtn");
+    box.hidden = !state.reveal; btn.hidden = !!state.reveal;
+    box.innerHTML = "Star 1 is <b>Betelgeuse</b> (about 3,600 K). Star 2 is <b>the Sun</b> (about 5,800 K). Star 3 is <b>Rigel</b> (about 12,000 K). The blue star is the hottest, and its peak is in the ultraviolet, past the violet end of the rainbow.";
+  }
+  $("#revealBtn").addEventListener("click", function () { state.reveal = true; save(); paintReveal(); });
+  paintReveal();
+
+  /* ---------- spectrum strip ---------- */
+  function strip(ctx, x0, y0, w, h, lines, mode) {
+    function X(nm) { return x0 + (nm - SPEC_LO) / (SPEC_HI - SPEC_LO) * w; }
+    if (mode === "em") { ctx.fillStyle = "#05070F"; ctx.fillRect(x0, y0, w, h); }
+    else { for (var nm = SPEC_LO; nm < SPEC_HI; nm += 1) { ctx.fillStyle = waveRGB(nm); ctx.fillRect(X(nm), y0, X(nm + 1) - X(nm) + 0.6, h); } }
+    lines.forEach(function (l) {
+      if (l < SPEC_LO || l > SPEC_HI) return;
+      var x = X(l);
+      if (mode === "em") { ctx.fillStyle = waveRGB(l); ctx.shadowColor = waveRGB(l); ctx.shadowBlur = 10; ctx.fillRect(x - 1.5, y0, 3, h); ctx.shadowBlur = 0; }
+      else { ctx.fillStyle = "#05070F"; ctx.fillRect(x - 1.25, y0, 2.5, h); }
+    });
+    return X;
+  }
+  function axis(ctx, X, y, W) {
+    ctx.strokeStyle = "#A6B0C8"; ctx.fillStyle = "#A6B0C8"; ctx.font = "11px " + MONO; ctx.textAlign = "center"; ctx.textBaseline = "top"; ctx.lineWidth = 1;
+    for (var nm = 400; nm <= 700; nm += 50) { var x = X(nm); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + 5); ctx.stroke(); if (W > 420 || nm % 100 === 0) ctx.fillText(String(nm), x, y + 7); }
+  }
+
+  /* ---------- stop 5: spectroscope ---------- */
+  var paintEl = chips($("#elChips"), Object.keys(ELEMENTS).map(function (k) { return { key: k, label: ELEMENTS[k].name }; }),
+    function (k) { return k === state.el; }, function (k) { state.el = k; save(); drawSpec(); });
+  function setMode(m) { state.mode = m; save(); $("#modeEm").setAttribute("aria-pressed", m === "em" ? "true" : "false"); $("#modeAb").setAttribute("aria-pressed", m === "ab" ? "true" : "false"); drawSpec(); }
+  $("#modeEm").addEventListener("click", function () { setMode("em"); });
+  $("#modeAb").addEventListener("click", function () { setMode("ab"); });
+  function drawSpec() {
+    $("#modeEm").setAttribute("aria-pressed", state.mode === "em" ? "true" : "false"); $("#modeAb").setAttribute("aria-pressed", state.mode === "ab" ? "true" : "false");
+    var e = ELEMENTS[state.el];
+    $("#elLines").textContent = e.name + " lines: " + e.lines.map(function (l) { return l.toFixed(1); }).join(", ") + " nm";
+    var cv = $("#specCanvas"); if (!cv.getBoundingClientRect().width) return;
+    var s = setup(cv), ctx = s.ctx, W = s.w, H = s.h;
+    ctx.clearRect(0, 0, W, H);
+    var X = strip(ctx, 12, 10, W - 24, H - 40, e.lines, state.mode);
+    axis(ctx, X, H - 28, W);
+    $("#specCanvas").setAttribute("aria-label", e.name + " " + (state.mode === "em" ? "bright-line" : "dark-line") + " spectrum with lines at " + e.lines.join(", ") + " nanometers");
+  }
+
+  /* ---------- stop 6: decoder ---------- */
+  var paintMys = chips($("#mysChips"), Object.keys(MYSTERY).map(function (k) { return { key: k, label: MYSTERY[k].label }; }),
+    function (k) { return k === state.mys; }, function (k) { state.mys = k; save(); drawDecoder(); });
+  var paintOv = chips($("#ovChips"), Object.keys(ELEMENTS).map(function (k) { return { key: k, label: ELEMENTS[k].name, sw: ELEMENTS[k].col }; }),
+    function (k) { return !!state.ov[k]; }, function (k) { state.ov[k] = !state.ov[k]; save(); drawDecoder(); });
+  function drawDecoder() {
+    var cv = $("#decCanvas"); if (!cv.getBoundingClientRect().width) return;
+    var s = setup(cv), ctx = s.ctx, W = s.w, H = s.h;
+    ctx.clearRect(0, 0, W, H);
+    var active = Object.keys(ELEMENTS).filter(function (k) { return state.ov[k]; });
+    var labelW = W < 480 ? 64 : 84, x0 = labelW, w = W - labelW - 12;
+    var specH = Math.max(36, H * 0.3), rowH = Math.min(30, (H - specH - 40) / Math.max(1, Object.keys(ELEMENTS).length));
+    ctx.fillStyle = "#ECEFF6"; ctx.font = "600 12px " + FONT; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.fillText(MYSTERY[state.mys].label.replace("Mystery ", ""), 6, 8 + specH / 2);
+    var X = strip(ctx, x0, 8, w, specH, mysteryLines(state.mys), "ab");
+    axis(ctx, X, 8 + specH + 2, W);
+    var y = 8 + specH + 26;
+    active.forEach(function (k) {
+      var e = ELEMENTS[k];
+      ctx.fillStyle = e.col; ctx.font = "600 12px " + FONT; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      ctx.fillText(W < 480 ? k : e.name, 6, y + rowH / 2);
+      ctx.strokeStyle = "#2A3657"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x0, y + rowH / 2); ctx.lineTo(x0 + w, y + rowH / 2); ctx.stroke();
+      e.lines.forEach(function (l) {
+        var x = X(l);
+        ctx.strokeStyle = e.col; ctx.globalAlpha = 0.45; ctx.setLineDash([3, 3]); ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(x, 8); ctx.lineTo(x, y); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+        ctx.fillStyle = e.col; ctx.fillRect(x - 1.5, y + 3, 3, rowH - 6);
+      });
+      y += rowH;
+    });
+    if (!active.length) { ctx.fillStyle = "#A6B0C8"; ctx.font = "13px " + FONT; ctx.textAlign = "center"; ctx.fillText("Turn on an element barcode to compare it with this spectrum.", x0 + w / 2, y + 14); }
+  }
+
+  /* ---------- answer check ---------- */
+  var SHAPES = { "": "Pick one", rise: "Rises toward red", flat: "About flat", fall: "Falls toward red" };
+  var REGIONS = { "": "Pick one", uv: "Ultraviolet", vis: "Visible", ir: "Infrared" };
+  function selectHtml(id, opts) { return '<select id="' + id + '">' + Object.keys(opts).map(function (k) { return '<option value="' + k + '">' + opts[k] + "</option>"; }).join("") + "</select>"; }
+  var COLORS = { "": "Pick one", Violet: "Violet", Blue: "Blue", Green: "Green", Yellow: "Yellow", Orange: "Orange", Red: "Red" };
+  var ITEMS = [
+    { g: "cg2", id: "hiE", label: "Highest-energy color", kind: "sel", opts: COLORS, ans: "Violet", sol: "Violet has the shortest wavelength (400–450 nm), so each photon carries the most energy." },
+    { g: "cg2", id: "loE", label: "Lowest-energy color", kind: "sel", opts: COLORS, ans: "Red", sol: "Red has the longest wavelength (650–700 nm), so each photon carries the least energy." },
+    { g: "cg3", id: "sh1", label: "Star 1", kind: "sel", opts: SHAPES, ans: "rise", sol: "Star 1 gives off more red and orange than violet: its light rises toward red. It’s a cool star." },
+    { g: "cg3", id: "sh2", label: "Star 2", kind: "sel", opts: SHAPES, ans: "flat", sol: "Star 2 gives off nearly equal amounts of every color, so it looks white. Its true peak is near blue-green." },
+    { g: "cg3", id: "sh3", label: "Star 3", kind: "sel", opts: SHAPES, ans: "fall", sol: "Star 3 gives off the most violet and blue: its light falls toward red. It’s the hottest star." },
+    { g: "cg4", id: "t1", label: "Star 1 temperature", sub: "kelvin", kind: "num", lo: 3000, hi: 4300, sol: "About 3,600 K (Betelgeuse). Anything from about 3,000 to 4,300 K matches the shape." },
+    { g: "cg4", id: "r1", label: "Star 1 peak is in the", kind: "sel", opts: REGIONS, ans: "ir", sol: "At about 3,600 K the peak is near 800 nm: infrared, just past red." },
+    { g: "cg4", id: "t2", label: "Star 2 temperature", sub: "kelvin", kind: "num", lo: 5000, hi: 6800, sol: "About 5,800 K (the Sun). Anything from about 5,000 to 6,800 K matches the shape." },
+    { g: "cg4", id: "r2", label: "Star 2 peak is in the", kind: "sel", opts: REGIONS, ans: "vis", sol: "At about 5,800 K the peak is near 500 nm, in the visible range." },
+    { g: "cg4", id: "t3", label: "Star 3 temperature", sub: "kelvin", kind: "num", lo: 9000, hi: 20000, sol: "About 12,000 K (Rigel). Hot stars look similar across the visible colors, so anything from about 9,000 to 20,000 K is a reasonable match." },
+    { g: "cg4", id: "r3", label: "Star 3 peak is in the", kind: "sel", opts: REGIONS, ans: "uv", sol: "At about 12,000 K the peak is near 240 nm: ultraviolet, past violet." },
+    { g: "cg4", id: "ratio", label: "Star 3 vs. Star 1 brightness", sub: "times brighter per m²", kind: "ratio", sol: "(Star 3 temperature ÷ Star 1 temperature) to the 4th power. With 12,000 K and 3,600 K: 3.33 × 3.33 × 3.33 × 3.33 ≈ 123 times brighter." },
+    { g: "cg5", id: "mA", label: "Star A", kind: "els", ans: ["H", "He"], sol: "Hydrogen and helium. All 4 hydrogen lines and all 6 helium lines match." },
+    { g: "cg5", id: "mB", label: "Star B", kind: "els", ans: ["H", "Na", "Ca"], sol: "Hydrogen, sodium and calcium. Helium’s 588 nm line sits close to sodium’s pair, but helium’s other 5 lines are missing, so helium isn’t there." },
+    { g: "cg5", id: "mC", label: "Star C", kind: "els", ans: ["H", "Hg"], sol: "Hydrogen and mercury. Some real stars, called mercury-manganese stars, really do show mercury." }
+  ];
+  function parseNum(raw) {
+    var s = String(raw || "").trim().toLowerCase().replace(/,/g, "").replace(/\s+/g, "").replace(/k$/, "").replace(/x$|×$|times$/, "");
+    return /^-?(\d+\.?\d*|\.\d+)(e-?\d+)?$/.test(s) ? Number(s) : NaN;
+  }
+  ITEMS.forEach(function (it) {
+    var row = document.createElement("div"); row.className = "crow";
+    var input;
+    if (it.kind === "sel") input = selectHtml("in-" + it.id, it.opts);
+    else if (it.kind === "els") input = '<div class="elchecks" id="in-' + it.id + '">' + Object.keys(ELEMENTS).map(function (k) { return '<label><input type="checkbox" value="' + k + '">' + ELEMENTS[k].name + "</label>"; }).join("") + "</div>";
+    else input = '<input type="text" inputmode="decimal" autocomplete="off" id="in-' + it.id + '" placeholder="' + (it.kind === "ratio" ? "e.g. 50" : "e.g. 5000") + '" aria-label="' + it.label + '">';
+    row.innerHTML = '<div class="lbl">' + it.label + (it.sub ? "<small>" + it.sub + "</small>" : "") + '</div><div class="inputs">' + input + '</div><div class="fb" id="fb-' + it.id + '"><span class="muted">Not checked yet</span></div><div class="sol" id="sol-' + it.id + '" hidden>' + it.sol + "</div>";
+    $("#" + it.g).appendChild(row);
+    var saved = state.inputs[it.id];
+    if (it.kind === "els") {
+      $$("input", row).forEach(function (cb) { cb.checked = !!(saved && saved.indexOf(cb.value) >= 0); cb.addEventListener("change", function () { state.inputs[it.id] = $$("input:checked", row).map(function (c) { return c.value; }); save(); }); });
+    } else {
+      var el = $("#in-" + it.id, row); if (saved != null) el.value = saved;
+      el.addEventListener(it.kind === "sel" ? "change" : "input", function () { state.inputs[it.id] = el.value; save(); });
+    }
+  });
+  var ICON_OK = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>';
+  var ICON_NO = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M12 7v6M12 17h.01"/></svg>';
+  function fb(cls, tag, why, id) {
+    return '<span class="tag">' + (cls === "ok" ? ICON_OK : ICON_NO) + tag + "</span>" + (why ? '<span class="why">' + why + "</span>" : "") + (cls !== "ok" ? '<button class="linkbtn" data-sol="' + id + '">Show why</button>' : "");
+  }
+  function checkAll(quiet) {
+    var ok = 0;
+    ITEMS.forEach(function (it) {
+      var box = $("#fb-" + it.id), cls = "off", html;
+      if (it.kind === "sel") {
+        var v = $("#in-" + it.id).value;
+        if (!v) html = fb("off", "No answer yet", "Pick the answer you wrote.", it.id);
+        else if (v === it.ans) { cls = "ok"; html = fb("ok", "On target"); }
+        else html = fb("off", "Not yet", "", it.id);
+      } else if (it.kind === "els") {
+        var picked = $$("#in-" + it.id + " input:checked").map(function (c) { return c.value; }).sort().join(",");
+        var want = it.ans.slice().sort().join(",");
+        if (!picked) html = fb("off", "No answer yet", "Check the elements you found.", it.id);
+        else if (picked === want) { cls = "ok"; html = fb("ok", "On target"); }
+        else {
+          var p = picked.split(","), missing = it.ans.filter(function (k) { return p.indexOf(k) < 0; }).length, extra = p.filter(function (k) { return it.ans.indexOf(k) < 0; }).length;
+          cls = "close"; html = fb("close", "Almost", (missing ? missing + " missing. " : "") + (extra ? extra + " extra: check that all of its lines match." : ""), it.id);
+        }
+      } else if (it.kind === "num") {
+        var n = parseNum($("#in-" + it.id).value);
+        if (isNaN(n)) html = fb("off", $("#in-" + it.id).value.trim() ? "Can’t read that number" : "No answer yet", "", it.id);
+        else if (n >= it.lo && n <= it.hi) { cls = "ok"; html = fb("ok", "On target"); }
+        else html = fb("off", "Not yet", n < it.lo ? "Too cool. Try a higher temperature." : "Too hot. Try a lower temperature.", it.id);
+      } else {
+        var t1 = parseNum($("#in-t1").value), t3 = parseNum($("#in-t3").value), r = parseNum($("#in-ratio").value);
+        var expect = (!isNaN(t1) && !isNaN(t3) && t1 > 0) ? Math.pow(t3 / t1, 4) : 123.5;
+        if (isNaN(r)) html = fb("off", $("#in-ratio").value.trim() ? "Can’t read that number" : "No answer yet", "", it.id);
+        else if (Math.abs(r - expect) / expect <= 0.12) { cls = "ok"; html = fb("ok", "On target", "Using your temperatures, about " + Math.round(expect).toLocaleString("en-US") + "×."); }
+        else if (Math.abs(r - Math.pow(expect, 0.25)) / Math.pow(expect, 0.25) < 0.05) { cls = "close"; html = fb("close", "Almost", "You divided the temperatures. Now raise that to the 4th power.", it.id); }
+        else html = fb("off", "Not yet", "", it.id);
+      }
+      if (cls === "ok") ok++;
+      box.className = "fb " + cls; box.innerHTML = html;
+    });
+    $$("[data-sol]").forEach(function (b) { b.addEventListener("click", function () { $("#sol-" + b.dataset.sol).hidden = false; b.remove(); }); });
+    $("#scoreBig").textContent = ok + "/" + ITEMS.length;
+    $("#scoreMsg").textContent = ok === ITEMS.length ? "Every answer on target. You can read a star from its light." : (ok >= ITEMS.length - 3 ? "Strong work. Fix the rest on your worksheet in a different color." : "Use “Show why” on anything not on target, fix it on your worksheet, then check again.");
+    $("#scorePanel").hidden = false; state.checked = true; save();
+    if (quiet !== true) $("#scorePanel").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "nearest" });
+  }
+  $("#checkAll").addEventListener("click", function () { checkAll(false); });
+  $("#showAll").addEventListener("click", function () { ITEMS.forEach(function (it) { $("#sol-" + it.id).hidden = false; }); $$("[data-sol]").forEach(function (b) { b.remove(); }); });
+
+  /* ---------- reset ---------- */
+  var resetBtn = $("#resetBtn"), resetArm = false;
+  resetBtn.addEventListener("click", function () {
+    if (!resetArm) { resetArm = true; resetBtn.textContent = "Tap again to erase all progress and answers"; setTimeout(function () { resetArm = false; resetBtn.textContent = "Start over (clears saved progress on this device)"; }, 4000); return; }
+    try { localStorage.removeItem(KEY); } catch (e) {}
+    location.reload();
+  });
+
+  /* ---------- calculator (shared with the Time Machine) ---------- */
+  /* ---------- calculator ---------- */
+  var calc = $("#calc"), fab = $("#calcFab");
+  var expr = "", lastRes = null, ansVal = 0, justEval = false, tape = [];
+  function openCalc() { calc.hidden = false; fab.hidden = true; fab.setAttribute("aria-expanded", "true"); var k = $("#keys button"); if (k) k.focus(); }
+  function closeCalc() { calc.hidden = true; fab.hidden = false; fab.setAttribute("aria-expanded", "false"); fab.focus(); }
+  fab.addEventListener("click", openCalc);
+  $("#calcClose").addEventListener("click", closeCalc);
+
+  function tokenize(s) {
+    var out = [], i = 0, m;
+    var re = /\s*(Ans|(?:\d+\.?\d*|\.\d+)(?:E-?\d+)?|[+−×÷()\-*/])/y;
+    while (i < s.length) {
+      re.lastIndex = i; m = re.exec(s);
+      if (!m) throw new Error("bad");
+      var t = m[1];
+      if (t === "Ans") out.push({ n: ansVal });
+      else if (/^[\d.]/.test(t)) out.push({ n: Number(t.replace("E", "e")) });
+      else out.push({ o: t === "-" ? "−" : t === "*" ? "×" : t === "/" ? "÷" : t });
+      i = re.lastIndex;
+    }
+    return out;
+  }
+  function evaluate(s) {
+    var toks = tokenize(s), outq = [], ops = [], prev = null;
+    var prec = { "+": 1, "−": 1, "×": 2, "÷": 2, "neg": 3 };
+    toks.forEach(function (t) {
+      if ("n" in t) outq.push(t.n);
+      else if (t.o === "(") ops.push("(");
+      else if (t.o === ")") { while (ops.length && ops[ops.length - 1] !== "(") outq.push(ops.pop()); if (!ops.length) throw new Error("paren"); ops.pop(); }
+      else {
+        var op = t.o;
+        if (op === "−" && (prev === null || ("o" in prev && prev.o !== ")"))) op = "neg";
+        while (ops.length && ops[ops.length - 1] !== "(" && op !== "neg" && prec[ops[ops.length - 1]] >= prec[op]) outq.push(ops.pop());
+        ops.push(op);
+      }
+      prev = t;
+    });
+    while (ops.length) { var o = ops.pop(); if (o === "(") throw new Error("paren"); outq.push(o); }
+    var st = [];
+    outq.forEach(function (x) {
+      if (typeof x === "number") { st.push(x); return; }
+      if (x === "neg") { if (!st.length) throw new Error("e"); st.push(-st.pop()); return; }
+      var b = st.pop(), a = st.pop();
+      if (a === undefined || b === undefined) throw new Error("e");
+      st.push(x === "+" ? a + b : x === "−" ? a - b : x === "×" ? a * b : a / b);
+    });
+    if (st.length !== 1 || !isFinite(st[0])) throw new Error("e");
+    return st[0];
+  }
+  function sci(n, digits) {
+    if (n === 0) return "0";
+    var e = Math.floor(Math.log10(Math.abs(n))), m = n / Math.pow(10, e);
+    var ms = Number(m.toPrecision(digits || 4)).toString();
+    if (ms === "10") { ms = "1"; e += 1; }
+    return ms + " × 10<sup>" + e + "</sup>";
+  }
+  function fmt(n) {
+    var a = Math.abs(n);
+    if (a !== 0 && (a >= 1e9 || a < 1e-4)) return sci(n);
+    return n.toLocaleString("en-US", { maximumFractionDigits: a < 1 ? 6 : 4 });
+  }
+  function showExpr(s) { return s.replace(/E(-?)/g, function (_, neg) { return " × 10^" + (neg ? "−" : ""); }).replace(/Ans/g, "Ans"); }
+  function paint(err) {
+    $("#cExpr").textContent = showExpr(expr) || " ";
+    var res = $("#cRes"), alt = $("#cAlt"), scr = $("#screen");
+    scr.classList.toggle("err", !!err);
+    if (err) { res.textContent = "Check the problem"; alt.textContent = "Two signs in a row, or a missing number?"; return; }
+    var v = lastRes;
+    if (!justEval) { try { v = expr ? evaluate(expr) : null; } catch (e) { v = null; } }
+    res.innerHTML = v === null ? (justEval ? "0" : " ") : (justEval ? "" : "= ") + fmt(v);
+    res.style.opacity = justEval ? "1" : "0.6";
+    alt.innerHTML = (v !== null && Math.abs(v) >= 1e6 && Math.abs(v) < 1e9) ? "≈ " + sci(v, 3) : " ";
+  }
+  function press(k) {
+    var opKeys = ["+", "−", "×", "÷"];
+    if (k === "C") { expr = ""; justEval = false; lastRes = null; return paint(); }
+    if (k === "back") { if (justEval) { justEval = false; } expr = expr.replace(/(Ans|.)$/, ""); return paint(); }
+    if (k === "=") {
+      if (!expr) return;
+      try {
+        var v = evaluate(expr);
+        tape.unshift({ e: showExpr(expr), v: v }); tape = tape.slice(0, 4); paintTape();
+        ansVal = v; lastRes = v; justEval = true; paint();
+      } catch (e) { paint(true); }
+      return;
+    }
+    if (opKeys.indexOf(k) >= 0) {
+      if (justEval) { expr = "Ans"; justEval = false; }
+      if (k === "−" && /E$/.test(expr)) { expr += "-"; return paint(); }
+      if (!expr && k !== "−") expr = "Ans";
+      if (/[+−×÷]$/.test(expr) && k !== "−") expr = expr.slice(0, -1);
+      expr += k; return paint();
+    }
+    if (k === "E") {
+      if (justEval) { expr = ""; justEval = false; }
+      if (/\d$/.test(expr) && !/E-?\d*$/.test(expr)) expr += "E";
+      else if (!/\d$/.test(expr)) expr += "1E";
+      return paint();
+    }
+    if (justEval) { expr = ""; justEval = false; }
+    if (k === "Ans") { if (/[\d.]$|Ans$/.test(expr)) expr += "×"; expr += "Ans"; return paint(); }
+    if (k === "." && /(\d*\.\d*|E-?\d*)$/.test(expr) && /\.\d*$|E/.test(expr.split(/[+−×÷]/).pop())) return;
+    if (/Ans$/.test(expr)) expr += "×";
+    expr += k; paint();
+  }
+  function insertNumber(nstr) {
+    if (justEval) { expr = ""; justEval = false; }
+    if (/[\d.]$|Ans$/.test(expr)) expr += "×";
+    expr += nstr; paint();
+  }
+  function paintTape() {
+    var el = $("#tape"); el.innerHTML = "";
+    tape.forEach(function (t) {
+      var b = document.createElement("button"); b.type = "button";
+      b.innerHTML = t.e + ' = <span class="t-res">' + fmt(t.v) + "</span>";
+      b.title = "Use this result";
+      b.addEventListener("click", function () { insertNumber(String(t.v)); });
+      el.appendChild(b);
+    });
+  }
+  $$("#keys button").forEach(function (b) { b.addEventListener("click", function () { press(b.dataset.k); }); });
+  $$(".consts button").forEach(function (b) { b.addEventListener("click", function () { insertNumber(b.dataset.c); }); });
+  $$("[data-load]").forEach(function (b) {
+    b.addEventListener("click", function () { expr = b.dataset.load; justEval = false; lastRes = null; paint(); openCalc(); });
+  });
+  document.addEventListener("keydown", function (e) {
+    if (calc.hidden) return;
+    var t = e.target; if (t && (t.tagName === "INPUT" || t.tagName === "SELECT" || t.tagName === "TEXTAREA")) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    var map = { "Enter": "=", "=": "=", "Backspace": "back", "Escape": null, "*": "×", "x": "×", "/": "÷", "-": "−", "+": "+", "e": "E", "E": "E", "c": "C", "C": "C", ".": "." };
+    if (e.key === "Escape") { closeCalc(); return; }
+    var k = /^\d$/.test(e.key) ? e.key : map[e.key];
+    if (k) { e.preventDefault(); press(k); }
+  });
+  paint();
+
+
+
+  showStar();
+  if (state.checked) checkAll(true);
+  state.step = Math.min(state.step, state.reached);
+  render();
+  requestAnimationFrame(redrawVisible);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(redrawVisible);
+})();
+
+</script>
+
+</body></html>
