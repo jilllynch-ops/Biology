@@ -1,0 +1,407 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>The Stony Run case</title>
+<meta name="claude:search" content="An interactive ecology mystery for high school biology students. Teams work through locked stages of a case file, classifying limiting factors, averaging plot data, reading a stream temperature scatter plot and a population graph to find carrying capacity, then judging which of two surveys to trust from their sampling maps, and building a claim-evidence-reasoning verdict. Includes a pop-up calculator for the averages and a PDF download of each student's answers. Looks like a field biologist's case notebook with a hemlock forest and trout stream illustration. Also an escape room, breakout activity or data detective lesson.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@600;700&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday (classroom game), field-notebook case file
+   IDEA a field biologist's case file on a PA trout stream; stations unlock like trail markers
+   PICTURE hemlock ravine and stream scene with the trail of locked stations
+   COLOUR hemlock green ground for header, paper white, stream blue, trout orange accent
+   TYPE Zilla Slab display + Atkinson Hyperlegible text
+   LAYOUT header scene band with title; station trail; one stage panel at a time */
+:root{color-scheme:light dark;--bg:light-dark(#f6f4ee,#121a15);--paper:light-dark(#ffffff,#1b2620);--ink:light-dark(#18221c,#e9efe9);--mute:light-dark(#4f5d54,#a9b8ad);--line:light-dark(#d5dacf,#2f3e35);--green:light-dark(#1f4d36,#7fc49b);--deep:#163626;--blue:light-dark(#1f6390,#7db7e0);--trout:light-dark(#c4501f,#ff9a6a);--ok:light-dark(#1d7a45,#6fd39a);--bad:light-dark(#b3261e,#ff8a80);--tint:light-dark(#eef3ec,#1f2e25)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Atkinson Hyperlegible",Verdana,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Zilla Slab",Georgia,serif;line-height:1.08;letter-spacing:-.01em;margin:0}
+.wrap{max-width:1080px;margin:0 auto;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+header{background:var(--deep);color:#eef5ef;position:relative;overflow:hidden}
+header svg.scene{position:absolute;inset:0;width:100%;height:100%}
+header .wrap{position:relative;padding-block:clamp(28px,5vw,56px) 120px}
+header h1{font-size:clamp(34px,6vw,54px);max-width:12ch}
+header p{max-width:44ch;margin:.6em 0 0;color:#d5e6da}
+.trail{display:flex;gap:8px;flex-wrap:wrap;margin-top:-56px;position:relative}
+.trail button{flex:1 1 140px;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font:inherit;font-size:15px;text-align:left;cursor:pointer;min-height:52px}
+.trail button .n{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--tint);font-weight:700;color:var(--green)}
+.trail button[aria-current=true]{border-color:var(--green);box-shadow:0 0 0 2px var(--green) inset}
+.trail button.done .n{background:var(--ok);color:#fff}
+.trail button:disabled{cursor:not-allowed;color:var(--mute);background:color-mix(in srgb,var(--paper) 70%,var(--bg))}
+.trail button:disabled .n{background:transparent;border:1.5px dashed var(--mute);color:var(--mute)}
+main{padding-block:24px 56px}
+.stage{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:clamp(18px,3vw,32px)}
+.stage h2{font-size:clamp(28px,4vw,38px);margin-bottom:.3em}
+.stage .lede{color:var(--mute);margin:0 0 1em;max-width:62ch}
+.memo{background:var(--tint);border-left:4px solid var(--green);padding:14px 18px;border-radius:0 10px 10px 0;margin:0 0 18px}
+.q{margin:22px 0 0;padding-top:18px;border-top:1px solid var(--line)}
+.q>p{margin:0 0 10px;font-weight:700}
+.opts{display:grid;gap:8px}
+.opts label{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:8px;cursor:pointer}
+.opts label:has(input:checked){border-color:var(--blue);background:color-mix(in srgb,var(--blue) 10%,transparent)}
+.opts input{margin-top:5px;accent-color:var(--blue);width:18px;height:18px;flex:none}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}
+.card{border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.card b{font-family:"Zilla Slab",Georgia,serif;font-size:20px}
+.card span{color:var(--mute);font-size:15px}
+select,input[type=number],textarea{font:inherit;font-size:16px;padding:9px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+input[type=number]{width:9em}
+textarea{width:100%;min-height:90px;resize:vertical}
+.field{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0}
+.check{margin-top:22px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.btn{font:inherit;font-weight:700;padding:12px 22px;min-height:46px;border-radius:999px;border:0;background:var(--green);color:var(--paper);cursor:pointer}
+.btn:hover{filter:brightness(1.1)}.btn:focus-visible,.trail button:focus-visible{outline:3px solid var(--trout);outline-offset:2px}
+.btn.ghost{background:transparent;color:var(--green);border:1.5px solid var(--green)}
+.msg{font-weight:700}.msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}
+.code{margin-top:18px;padding:16px 18px;border-radius:10px;border:2px dashed var(--trout);display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline}
+.code strong{font-family:"Zilla Slab",Georgia,serif;font-size:30px;color:var(--trout);letter-spacing:.04em}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-size:15px;color:var(--mute);font-weight:700}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:20px}
+.fig{position:relative;height:320px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig text{font-size:13px;fill:var(--mute);paint-order:stroke;stroke:var(--paper);stroke-width:4px}
+.note{font-size:14px;color:var(--mute);margin-top:8px}
+.closed h2{color:var(--trout)}
+.phrase{font-family:"Zilla Slab",Georgia,serif;font-size:clamp(26px,4vw,36px);color:var(--green);margin:8px 0 18px}
+footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;font-size:14px;color:var(--mute);margin-top:18px}
+.surveys{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px}
+.survey{border:2px solid var(--line);border-radius:12px;padding:16px;cursor:pointer;display:flex;flex-direction:column;gap:8px}
+.survey:has(input:checked){border-color:var(--blue);background:color-mix(in srgb,var(--blue) 7%,transparent)}
+.survey h3{font-size:24px}.survey .note{margin:0}
+.pick{display:flex;gap:8px;align-items:center;font-weight:700;color:var(--blue)}.pick input{width:20px;height:20px;accent-color:var(--blue)}
+.map svg{width:100%;height:auto;display:block;border-radius:8px;border:1px solid var(--line)}
+.bars{display:grid;grid-template-columns:auto minmax(0,1fr) 2.5em;gap:8px 10px;align-items:center;font-size:15px}
+.bar{height:22px;background:var(--tint);border-radius:4px;overflow:hidden}.bar i{display:block;height:100%}
+.bars b{text-align:right;font-variant-numeric:tabular-nums}
+.preview h3{font-size:26px;color:var(--green);margin-bottom:6px}
+.preview .lede{font-weight:400}
+.mini{margin:0;border:1px solid var(--line);border-radius:10px;padding:12px}
+.mini svg{width:100%;height:auto;display:block;margin-top:8px}
+.mini text{font-size:13px;fill:var(--mute)}
+.key{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;margin-top:4px}.key i{display:inline-block;width:14px;height:4px;border-radius:2px;margin-right:6px;vertical-align:middle}
+#names{flex:1 1 260px;font:inherit;font-size:16px;padding:9px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.done-box .check{margin-top:16px}
+.done-box{margin-top:22px;padding:20px 22px;border-radius:12px;background:color-mix(in srgb,var(--ok) 12%,var(--paper));border:2px solid var(--ok)}
+.done-box h3{font-size:30px;color:var(--ok)}
+.done-box ol{margin:8px 0 0;padding-left:1.3em}.done-box li{margin:6px 0}
+.admin{border:1px solid var(--line);border-radius:12px;background:var(--paper);padding:16px 18px;margin-top:12px}
+.admin h3{font-size:22px}
+.admin details{margin-top:14px}.admin summary{cursor:pointer;font-weight:700}
+.admin li{margin:6px 0}
+footer button{font:inherit;font-size:14px;background:none;border:0;color:var(--mute);text-decoration:underline;cursor:pointer;padding:8px 0}
+@media(max-width:600px){.trail button{flex:1 1 46%;font-size:14px}table{font-size:14px}th,td{padding:6px 5px}.fig{height:260px}}
+@media(prefers-reduced-motion:no-preference){.stage{animation:in .3s ease-out}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
+</style>
+
+<header>
+<svg class="scene" viewBox="0 0 1200 360" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#163626"/><stop offset="1" stop-color="#2b5a40"/></linearGradient>
+<linearGradient id="water" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2a7bb0"/><stop offset="1" stop-color="#3f97c9"/></linearGradient>
+<g id="hem"><path d="M0 0 L-26 40 L-12 38 L-34 80 L-14 78 L-42 124 L42 124 L14 78 L34 80 L12 38 L26 40Z"/><rect x="-5" y="124" width="10" height="20" fill="#2a1d14"/></g>
+</defs>
+<rect width="1200" height="360" fill="url(#sky)"/>
+<g id="far" fill="#2f6347" opacity=".7"></g>
+<g id="near" fill="#1c432f"></g>
+<path d="M0 330 C200 300 380 340 600 318 S980 300 1200 326 L1200 360 L0 360Z" fill="url(#water)"/>
+<path d="M120 334 h80 M430 330 h60 M760 322 h90 M1020 328 h70" stroke="#bfe3f5" stroke-width="3" stroke-linecap="round" opacity=".6"/>
+<g transform="translate(930 334)"><path d="M-40 0 C-20 -14 22 -14 38 0 C22 14 -20 14 -40 0Z" fill="#d77a3e"/><path d="M38 0 L58 -12 L54 0 L58 12Z" fill="#b5602a"/><circle cx="-28" cy="-2" r="2.6" fill="#18221c"/><g fill="#f5d36a"><circle cx="-8" cy="-4" r="2"/><circle cx="6" cy="2" r="2"/><circle cx="18" cy="-3" r="2"/></g><g fill="#e04b3a"><circle cx="0" cy="-6" r="1.6"/><circle cx="12" cy="4" r="1.6"/></g></g>
+</svg>
+<div class="wrap">
+<h1>The Stony Run case</h1>
+<p>Brook trout are vanishing from a cold Pennsylvania stream. Work through the case file and unlock each station by solving it. Write down every code word you earn.</p>
+</div>
+</header>
+
+<div class="wrap">
+<nav class="trail" id="trail" aria-label="Case stations"></nav>
+<main id="main"></main>
+<footer><span>Unit 3 · Interdependent relationships · Standards I and L. Data are modeled for this case.</span><button type="button" id="admin">Teacher</button></footer>
+<div id="adminPanel" class="admin" hidden>
+<form id="pwForm" class="field"><label for="pw">Admin password</label><input type="password" id="pw" autocomplete="off"><button class="btn" type="submit">Enter</button><span class="msg" id="pwMsg" aria-live="polite"></span></form>
+<div id="adminTools" hidden>
+<h3>Teacher tools</h3>
+<div class="check"><button class="btn" type="button" id="unlockAll">Unlock all stations</button><button class="btn ghost" type="button" id="reset">Start over (erase this device's progress)</button><button class="btn ghost" type="button" id="logout">Close teacher tools</button></div>
+<details><summary>Answer key</summary><ul>
+<li>Briefing: population; ecosystem</li>
+<li>Suspects: adelgid = parasite or disease; brown trout = competition; otters and herons = predation; water above 20 °C = abiotic; fewer mayflies = food or other resource; gill lice = parasite or disease</li>
+<li>Canopy: 90% healthy, 44% infested; first statement</li>
+<li>Water: 21.7 °C; temperature up, trout down; summer water above 20 °C</li>
+<li>Population: K about 60 before (55–65 accepted), about 20 now (17–24 accepted); warmer water statement</li>
+<li>Check the data: trust Survey 2; reasons 1, 2 and 3 (many sites, spread through both sections, repeated visits); improvement = sample many spread-out spots more than once</li>
+<li>Verdict: adelgid claim; evidence 1 and 3 (canopy, temperature); abiotic limiting factor reasoning</li>
+<li>M preview (not graded): the Pine Run flood shows resilience (trout recover in about 2 years); Laurel Run shows an extreme change producing a new ecosystem (brook trout replaced by warm-water creek chubs). Total hemlock loss in Stony Run would match Laurel Run.</li>
+<li>Code words: STONY, SHADE, LOST, WATER, WARMS, TRUSTED, TROUT FALL</li></ul></details>
+</div></div>
+</div>
+
+<style>
+body{padding-bottom:84px}
+.calcBtn{position:fixed;right:calc(16px + env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:20;font:inherit;font-weight:700;padding:12px 18px;min-height:48px;border-radius:999px;border:0;background:var(--blue);color:var(--paper);cursor:pointer;box-shadow:0 2px 8px rgb(0 0 0/.2)}
+.calc{position:fixed;right:calc(16px + env(safe-area-inset-right,0px));bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:20;width:280px;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px;box-shadow:0 6px 24px rgb(0 0 0/.18)}
+.calc .scr{background:var(--tint);border-radius:8px;padding:8px 10px;margin-bottom:10px;text-align:right;font-variant-numeric:tabular-nums}
+.calc .ex{min-height:20px;font-size:14px;color:var(--mute);overflow-wrap:anywhere}
+.calc .out{font-size:28px;font-weight:700;overflow-wrap:anywhere;line-height:1.2}
+.calc .keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.calc .keys button{font:inherit;font-size:18px;min-height:46px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.calc .keys button:hover{border-color:var(--blue)}
+.calc .keys .op{color:var(--blue);font-weight:700}
+.calc .keys .eq{background:var(--blue);color:var(--paper);border-color:var(--blue)}
+.calc .keys .wide{grid-column:span 2}
+@media(max-width:600px){.calc{left:calc(12px + env(safe-area-inset-left,0px));right:calc(12px + env(safe-area-inset-right,0px));width:auto}}
+</style>
+<button type="button" class="calcBtn" id="calcBtn" aria-expanded="false" aria-controls="calc">Calculator</button>
+<div class="calc" id="calc" hidden role="dialog" aria-label="Calculator">
+<div class="scr"><div class="ex" id="calcEx"></div><div class="out" id="calcOut" aria-live="polite">0</div></div>
+<div class="keys" id="calcKeys">
+<button type="button" data-k="C" class="op">C</button><button type="button" data-k="(" class="op">(</button><button type="button" data-k=")" class="op">)</button><button type="button" data-k="/" class="op">÷</button>
+<button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button><button type="button" data-k="*" class="op">×</button>
+<button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button><button type="button" data-k="-" class="op">−</button>
+<button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button><button type="button" data-k="+" class="op">+</button>
+<button type="button" data-k="0">0</button><button type="button" data-k=".">.</button><button type="button" data-k="B" class="op" aria-label="Backspace">⌫</button><button type="button" data-k="=" class="eq">=</button>
+</div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+<script>
+{
+const btn=document.getElementById("calcBtn"),box=document.getElementById("calc"),ex=document.getElementById("calcEx"),out=document.getElementById("calcOut");
+let s="",done=false;
+const show=()=>{out.textContent=s.replace(/\*/g,"×").replace(/\//g,"÷").replace(/-/g,"−")||"0"};
+const calc=()=>{if(!/^[\d+\-*/().\s]+$/.test(s))return null;try{const v=Function(`"use strict";return (${s})`)();return Number.isFinite(v)?Math.round(v*1e6)/1e6:null}catch(e){return null}};
+const press=k=>{
+ if(k==="C"){s="";ex.textContent="";done=false}
+ else if(k==="B"){s=s.slice(0,-1);done=false}
+ else if(k==="="){if(!s)return;const v=calc();ex.textContent=s.replace(/\*/g,"×").replace(/\//g,"÷")+" =";if(v===null){out.textContent="Error";s="";return}s=String(v);done=true}
+ else{if(done&&/[\d.(]/.test(k)){s="";ex.textContent=""}done=false;s+=k}
+ show()};
+btn.onclick=()=>{box.hidden=!box.hidden;btn.setAttribute("aria-expanded",!box.hidden);btn.textContent=box.hidden?"Calculator":"Close calculator"};
+document.getElementById("calcKeys").onclick=e=>{const b=e.target.closest("button");if(b)press(b.dataset.k)};
+document.addEventListener("keydown",e=>{if(box.hidden)return;const t=e.target;if(t.matches&&t.matches("input,textarea,select"))return;
+ const m={Enter:"=",Backspace:"B",Escape:"C",Delete:"C"},k=m[e.key]||e.key;if(/^[\d+\-*/().]$/.test(k)||["=","B","C"].includes(k)){e.preventDefault();press(k)}});
+}
+</script>
+
+<script>
+{
+const STAGES=[
+ {t:"Briefing",code:"STONY"},
+ {t:"Suspects",code:"SHADE"},
+ {t:"The canopy",code:"LOST"},
+ {t:"The water",code:"WATER"},
+ {t:"The population",code:"WARMS"},
+ {t:"Check the data",code:"TRUSTED"},
+ {t:"The verdict",code:"TROUT FALL"},
+ {t:"Case closed",code:""}];
+const FACTORS=["Food or other resource","Competition","Predation","Parasite or disease","Abiotic condition"];
+const SUSPECTS=[
+ ["Hemlock woolly adelgid","A tiny insect that attaches to hemlock twigs and feeds on the tree's stored starch. It does not kill the tree right away, but infested hemlocks slowly lose their needles.",3,"the hemlock"],
+ ["Brown trout","A non-native trout stocked downstream. It eats the same mayfly and caddisfly larvae that brook trout eat.",1,"the brook trout"],
+ ["River otters and herons","They catch and eat trout from pools along the stream.",2,"the brook trout"],
+ ["Summer water above 20 °C","Brook trout become stressed and stop feeding when water stays this warm.",4,"the brook trout"],
+ ["Fewer mayfly larvae","Insect larvae in the stream bed are the brook trout's main meal.",0,"the brook trout"],
+ ["Gill lice","Small parasites that attach to trout gills and make breathing harder.",3,"the brook trout"]];
+const CANOPY={healthy:[88,92,85,90,95],infested:[45,38,52,41,44]};
+const SITES=[["A","Healthy",17.4,58],["B","Healthy",18.1,61],["C","Healthy",17.0,63],["D","Healthy",18.5,55],["E","Infested",21.3,24],["F","Infested",22.4,15],["G","Infested",20.8,29],["H","Infested",22.3,20]];
+const POP=[[2006,58],[2008,63],[2010,60],[2012,62],[2014,59],[2016,61],[2018,52],[2020,38],[2022,26],[2024,21],[2026,20]];
+const finishBlock=()=>S.finished?`<div class="done-box" id="doneBox"><h3>Case complete!</h3><p>Great detective work. Here is what to do now:</p><ol><li>Raise your hand and show your teacher this screen.</li><li>Download your answers as a PDF with the button below, and turn it in where your teacher tells you.</li><li>Finished early? Help a team that is still working, without giving away answers.</li></ol><div class="check"><button class="btn" type="button" data-pdf>Download my answers (PDF)</button><span class="msg" id="pdfMsg" aria-live="polite"></span></div></div>`:`<div class="check"><button class="btn" type="button" data-finish>I'm finished</button><span class="msg" id="finMsg" aria-live="polite"></span></div>`;
+const dlP=window.claude?.use?window.claude.use("downloads").catch(()=>null):Promise.resolve(null);
+async function downloadPDF(){const m=document.getElementById("pdfMsg"),say=(t,ok)=>{m.textContent=t;m.className="msg "+(ok?"ok":"bad")};
+ const J=window.jspdf&&window.jspdf.jsPDF;if(!J){say("The PDF maker is still loading. Try again in a few seconds.");return}
+ const dl=await dlP;if(!dl){say("Downloading isn't available here. Copy your answers onto your answer sheet instead.");return}
+ const doc=new J({unit:"pt",format:"letter"}),W=612,M=54,TW=W-2*M;let y=M;
+ const line=(t,size,bold,gap)=>{doc.setFont("helvetica",bold?"bold":"normal");doc.setFontSize(size);for(const l of doc.splitTextToSize(String(t),TW)){if(y>740){doc.addPage();y=M}doc.text(l,M,y);y+=size*1.35}y+=gap||0};
+ const title=document.title,today=new Date();
+ line(title+": answer summary",20,true,4);
+ line("Names: "+(S.cr.names||"").trim(),12,false);
+ line("Date: "+today.toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"}),12,false);
+ line("Stations completed: "+S.done.length+" of "+STAGES.length,12,false);
+ line("Code phrase: "+(main.querySelector(".phrase")?.textContent||""),12,true,10);
+ line("Code words earned: "+STAGES.filter((s,i)=>s.code&&S.done.includes(i)).map(s=>s.code).join(", "),11,false,14);
+ line("Final report",15,true,4);
+ main.querySelectorAll("textarea[id^=cr]").forEach(t=>{const q=t.closest(".q").querySelector("p").textContent;line(q,11,true,2);line(t.value.trim()||"(no answer)",11,false,12)});
+ const cq=document.getElementById("clw").closest(".q"),pick=cq.querySelector('input[name="cl"]:checked');
+ line(cq.querySelector("p").textContent,11,true,2);line("Choice: "+(pick?pick.parentElement.textContent.trim():"(none)"),11,false);line("Reason: "+((S.cr.why||"").trim()||"(no answer)"),11,false);
+ const nm=((S.cr.names||"").replace(/[^\p{L}\p{N} _.-]/gu," ").replace(/\s+/g," ").trim().slice(0,60))||"answers";
+ try{await dl.save({filename:`${title} - ${nm}.pdf`,data:doc.output("arraybuffer")});say("Saved. Turn in your PDF where your teacher tells you.",true)}
+ catch(e){say(e&&e.code==="declined"?"Download canceled. Press the button again when you're ready.":e&&e.code==="rate_limited"?"A save is already open. Finish it first, then try again.":"This device can't save the file. Copy your answers onto your answer sheet instead.")}}
+function finish(){const miss=[];if(!(S.cr.names||"").trim())miss.push("your name");["A","B","C"].forEach(k=>{if(!(S.cr[k]||"").trim())miss.push("Part "+k)});
+ if(S.vote==="")miss.push("the cliffhanger choice");if(!(S.cr.why||"").trim())miss.push("the cliffhanger sentence");
+ if(miss.length){const m=document.getElementById("finMsg");m.textContent="Not quite done. Still missing: "+miss.join(", ")+".";m.className="msg bad";return}
+ const last=STAGES.length-1;S.finished=true;if(!S.done.includes(last))S.done.push(last);save();render();
+ const d=document.getElementById("doneBox");if(d)d.scrollIntoView({behavior:"smooth",block:"center"})}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const avg=a=>a.reduce((s,x)=>s+x,0)/a.length;
+const PREVIEW=[
+ {t:"Pine Run after a seasonal flood",d:"A nearby stream. A spring flood in 2010 scoured the stream bed, but the hemlocks were untouched.",x:["2009","2010","2011","2012","2013","2014"],s:[["Brook trout","var(--blue)",[60,38,50,58,61,59]]],mark:1,ml:"Flood"},
+ {t:"Laurel Run after its hemlocks died",d:"A nearby stream where adelgids killed every hemlock by 2012.",x:["2008","2010","2012","2014","2016","2018"],s:[["Brook trout","var(--blue)",[57,44,24,9,3,0]],["Creek chubs","var(--trout)",[4,9,20,38,50,54]]],mark:2,ml:"Hemlocks gone"}];
+const miniSVG=p=>{const W=360,H=200,L=34,R=24,T=14,B=28,iw=W-L-R,ih=H-T-B,n=p.x.length,x=i=>L+i*iw/(n-1),y=v=>T+ih-v/70*ih;let g="";
+ for(let t=0;t<=60;t+=20)g+=`<line x1="${L}" x2="${W-R}" y1="${y(t)}" y2="${y(t)}" stroke="var(--line)"/><text x="${L-6}" y="${y(t)+5}" text-anchor="end">${t}</text>`;
+ p.x.forEach((l,i)=>g+=`<text x="${x(i)}" y="${H-8}" text-anchor="middle">${l}</text>`);
+ g+=`<line x1="${x(p.mark)}" x2="${x(p.mark)}" y1="${T}" y2="${T+ih}" stroke="var(--mute)" stroke-dasharray="4 4"/><text x="${x(p.mark)+5}" y="${T+12}">${p.ml}</text>`;
+ p.s.forEach(([,c,v])=>{g+=`<polyline fill="none" stroke="${c}" stroke-width="3" points="${v.map((d,i)=>x(i)+","+y(d)).join(" ")}"/>`+v.map((d,i)=>`<circle cx="${x(i)}" cy="${y(d)}" r="4" fill="${c}"/>`).join("")});
+ return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${p.t}: fish per 100 m over time">${g}</svg>`};
+const SURVEYS=[
+ {name:"Survey 1",how:"2 spots, side by side on the same bank, sampled once on one afternoon.",claim:"There is no real difference between the sections.",dots:[[204,96],[214,99]],bars:[["Healthy section",34,"var(--green)"],["Infested section",31,"var(--trout)"]]},
+ {name:"Survey 2",how:"12 spots spread along the whole stream, 6 in each section, each sampled 3 times over the summer.",claim:"The infested section holds far fewer trout.",dots:[[30,40],[62,62],[96,68],[128,62],[158,66],[184,86],[232,98],[262,90],[290,110],[318,132],[346,146],[372,148]],bars:[["Healthy section",59,"var(--green)"],["Infested section",22,"var(--trout)"]]}];
+const EREASONS=[["It sampled many locations, not just one or two.",1],["Its spots were spread through both sections, so each section is fairly represented.",1],["It visited each spot more than once, so one unusual day matters less.",1],["It shows a bigger difference, so it must be correct.",0],["It sounds more official.",0]];
+const mapSVG=dots=>`<svg viewBox="0 0 400 175" role="img" aria-label="Map of Stony Run with ${dots.length} sampling spots"><rect x="0" y="0" width="200" height="175" fill="var(--green)" opacity=".12"/><rect x="200" y="0" width="200" height="175" fill="var(--trout)" opacity=".12"/><path d="M10 30 C60 60 100 72 150 62 S200 98 250 96 S320 150 390 152" fill="none" stroke="var(--blue)" stroke-width="9" stroke-linecap="round"/><rect x="372" y="138" width="12" height="28" fill="var(--mute)"/><text x="12" y="164" font-size="15" fill="var(--green)" font-weight="700">Healthy</text><text x="212" y="22" font-size="15" fill="var(--trout)" font-weight="700">Infested</text><text x="300" y="170" font-size="13" fill="var(--mute)">bridge</text>${dots.map(([x,y])=>`<circle cx="${x}" cy="${y}" r="7" fill="var(--ink)" stroke="var(--paper)" stroke-width="2"/>`).join("")}</svg>`;
+
+let S={unlocked:1,done:[],cur:0,cr:{},vote:""};
+try{const v=JSON.parse(localStorage.getItem("stonyrun")||"null");if(v)S=Object.assign(S,v)}catch(e){}
+if(window.claude?.hot?.data?.unlocked)S=Object.assign(S,window.claude.hot.data);
+window.claude?.hot?.snapshot?.(()=>S);
+const save=()=>{try{localStorage.setItem("stonyrun",JSON.stringify(S))}catch(e){}};
+
+const trail=document.getElementById("trail"),main=document.getElementById("main");
+function drawTrail(){
+ trail.innerHTML=STAGES.map((s,i)=>{const locked=i>=S.unlocked,done=S.done.includes(i);
+  return `<button type="button" data-i="${i}" ${locked?"disabled":""} class="${done?"done":""}" aria-current="${i===S.cur}"><span class="n">${done?"✓":locked?"🔒︎":i+1}</span><span>${locked?"Locked":s.t}</span></button>`}).join("");
+}
+trail.onclick=e=>{const b=e.target.closest("button");if(!b||b.disabled)return;S.cur=+b.dataset.i;save();render()};
+
+const radio=(name,opts)=>`<div class="opts">${opts.map((o,i)=>`<label><input type="radio" name="${name}" value="${i}"><span>${o}</span></label>`).join("")}</div>`;
+const val=n=>{const el=main.querySelector(`input[name="${n}"]:checked`);return el?+el.value:-1};
+const num=id=>parseFloat(main.querySelector("#"+id).value);
+const near=(x,t,tol)=>!isNaN(x)&&Math.abs(x-t)<=tol;
+const codeBox=i=>S.done.includes(i)&&STAGES[i].code?`<div class="code"><span>Code word earned:</span><strong>${STAGES[i].code}</strong><button class="btn" type="button" data-next>Go to next station</button></div>`:"";
+const checkRow=`<div class="check"><button class="btn" type="button" data-check>Check our answers</button><span class="msg" aria-live="polite"></span></div>`;
+
+const BODY=[
+()=>`<h2>Case briefing</h2>
+<div class="memo"><b>From:</b> PA Fish and Boat field office<br><b>Re:</b> Stony Run, a cold mountain stream in a hemlock ravine<br><br>Surveys show the brook trout in Stony Run have dropped by about two-thirds in ten years. Nobody has been overfishing. Your team has field data from the ravine. Find out what is limiting the trout, and back it up with evidence.</div>
+<p class="lede">Before you open the file, prove you know who the victim is.</p>
+<div class="q"><p>1. "All of the brook trout living in Stony Run" is an example of which level of organization?</p>${radio("b1",["Organism","Population","Community","Ecosystem"])}</div>
+<div class="q"><p>2. The trout, hemlocks, insects, otters, AND the water, rocks and temperature of Stony Run together make up a…</p>${radio("b2",["Population","Community","Ecosystem","Biome"])}</div>`,
+()=>`<h2>The suspect lineup</h2>
+<p class="lede">A limiting factor is anything that keeps a population from growing. Classify each suspect by the kind of limiting factor it is. Every card must be right to unlock the next station.</p>
+<div class="cards">${SUSPECTS.map((s,i)=>`<div class="card"><b>${s[0]}</b><span>${s[1]}</span><label>Limits ${s[3]} by…<br><select id="s${i}"><option value="">Choose one</option>${FACTORS.map((f,j)=>`<option value="${j}">${f}</option>`).join("")}</select></label></div>`).join("")}</div>`,
+()=>`<h2>Evidence 1: the canopy</h2>
+<p class="lede">Hemlocks shade the stream. Researchers measured canopy cover (the percent of sky blocked by branches and needles) above the stream in 10 plots.</p>
+<div class="scroll"><table><thead><tr><th>Plot type</th>${[1,2,3,4,5].map(n=>`<th>Plot ${n}</th>`).join("")}</tr></thead><tbody>
+<tr><td>Healthy hemlocks</td>${CANOPY.healthy.map(x=>`<td>${x}%</td>`).join("")}</tr>
+<tr><td>Adelgid-infested</td>${CANOPY.infested.map(x=>`<td>${x}%</td>`).join("")}</tr></tbody></table></div>
+<div class="q"><p>1. Calculate the average canopy cover for each plot type.</p>
+<div class="field"><label for="c1">Healthy average</label><input type="number" id="c1" step="0.1" inputmode="decimal"> %</div>
+<div class="field"><label for="c2">Infested average</label><input type="number" id="c2" step="0.1" inputmode="decimal"> %</div></div>
+<div class="q"><p>2. Which statement is best supported by the data?</p>${radio("c3",["Infested plots have about half the canopy cover, so much more sunlight reaches the stream.","Infested plots have more canopy cover because the adelgid makes trees grow more needles.","Canopy cover is about the same in both plot types.","The adelgid kills trout directly, so canopy cover does not matter."])}</div>`,
+()=>`<h2>Evidence 2: the water</h2>
+<p class="lede">The team logged the highest summer water temperature and counted brook trout per 100 m at eight sites.</p>
+<div class="two"><div class="scroll"><table><thead><tr><th>Site</th><th>Hemlocks</th><th>Max °C</th><th>Trout</th></tr></thead><tbody>${SITES.map(s=>`<tr><td>${s[0]}</td><td>${s[1]}</td><td>${s[2].toFixed(1)}</td><td>${s[3]}</td></tr>`).join("")}</tbody></table></div>
+<div><div class="fig" id="scatter"></div><p class="note">Each dot is one site. Green: healthy hemlocks. Orange: infested.</p></div></div>
+<div class="q"><p>1. What is the average maximum temperature at the infested sites (E–H)? Round to one decimal.</p><div class="field"><input type="number" id="w1" step="0.1" inputmode="decimal" aria-label="Average temperature, infested sites"> °C</div></div>
+<div class="q"><p>2. What pattern does the graph show?</p>${radio("w2",["As water temperature increases, the number of trout decreases.","As water temperature increases, the number of trout increases.","There is no relationship between temperature and trout.","Trout cause the water to warm up."])}</div>
+<div class="q"><p>3. Based on Evidence 1 and 2, which suspect from the lineup is most directly limiting the trout?</p>${radio("w3",["River otters and herons","Summer water above 20 °C","Brown trout","Gill lice"])}</div>`,
+()=>`<h2>Evidence 3: the population</h2>
+<p class="lede">Biologists have surveyed the same stretch of Stony Run every two years. The adelgid was first found in the ravine in 2016.</p>
+<div class="fig" id="pop"></div>
+<div class="q"><p>1. Before 2016 the population went up and down around a steady level. Estimate the carrying capacity (K) before the adelgid arrived.</p><div class="field"><input type="number" id="p1" inputmode="numeric" aria-label="Carrying capacity before 2016"> trout per 100 m</div></div>
+<div class="q"><p>2. Estimate the new carrying capacity the population is leveling off at by 2024–2026.</p><div class="field"><input type="number" id="p2" inputmode="numeric" aria-label="Carrying capacity now"> trout per 100 m</div></div>
+<div class="q"><p>3. Why did the carrying capacity change?</p>${radio("p3",["The trout reproduced too fast and used up all their eggs.","Warmer water means less of the stream has conditions trout can survive in, so the environment can support fewer trout.","Carrying capacity always drops over time in every ecosystem.","Biologists counted fewer trout because they surveyed less often."])}</div>`,
+()=>`<h2>Check the data</h2>
+<p class="lede">Two groups surveyed Stony Run to answer the same question: <b>Do the healthy and infested sections hold different numbers of brook trout?</b> They got different answers. Look at each graph and the map of where each group sampled.</p>
+<div class="surveys">${SURVEYS.map((s,k)=>`<label class="survey"><span class="pick"><input type="radio" name="e1" value="${k}"> I trust this one</span>
+<h3>${s.name}</h3><p class="note">${s.how}</p>
+<div class="map">${mapSVG(s.dots)}</div>
+<div class="bars">${s.bars.map(([l,v,c])=>`<span>${l}</span><span class="bar"><i style="width:${v/70*100}%;background:${c}"></i></span><b>${v}</b>`).join("")}</div>
+<p class="note">Average trout per 100 m. Conclusion: “${s.claim}”</p></label>`).join("")}</div>
+<p class="note">Map key: dots are sampling spots. The stream flows from the top left down to the bridge.</p>
+<div class="q"><p>1. Choose the survey you trust above.</p></div>
+<div class="q"><p>2. Why do you trust it? Choose every reason that applies.</p><div class="opts">${EREASONS.map((r,i)=>`<label><input type="checkbox" name="e2" value="${i}"><span>${r[0]}</span></label>`).join("")}</div></div>
+<div class="q"><p>3. How could the other group improve its survey?</p>${radio("e3",["Count more carefully at the same two spots.","Sample many spots spread through both sections, and visit more than once.","Make the bars on the graph taller.","Only sample on the hottest day of the year."])}</div>`,
+()=>`<h2>The verdict</h2>
+<p class="lede">Build your team's argument. Choose the strongest claim, the two pieces of evidence that best support it, and the reasoning that connects them.</p>
+<div class="q"><p>Claim</p>${radio("v1",["Otters and herons are eating too many trout in Stony Run.","The hemlock woolly adelgid is indirectly lowering the trout population by removing shade, which warms the water.","Brown trout are outcompeting brook trout for space.","The trout population is declining for no clear reason."])}</div>
+<div class="q"><p>Evidence (choose exactly two)</p><div class="opts">${["Infested plots averaged 44% canopy cover compared with 90% in healthy plots.","Herons were seen at two of the eight sites.","Infested sites averaged 21.7 °C and held far fewer trout than healthy sites, which averaged 17.8 °C.","Brown trout are a non-native species.","Trout counts were highest in 2008."].map((o,i)=>`<label><input type="checkbox" name="v2" value="${i}"><span>${o}</span></label>`).join("")}</div></div>
+<div class="q"><p>Reasoning</p>${radio("v3",["Water temperature is an abiotic limiting factor. When shade is lost, the stream warms past what brook trout tolerate, which lowers the stream's carrying capacity for trout.","Trout like sunlight, so they swam away from the shade.","The adelgid is a predator that eats trout eggs.","More sunlight means more photosynthesis, which always helps every population."])}</div>`,
+()=>`<div class="closed"><h2>Case closed</h2>
+<p class="lede">Here is your full code phrase. Answer every question below, then press <b>I'm finished</b> at the bottom.</p>
+<div class="phrase">SHADE LOST, WATER WARMS, TROUT FALL.</div>
+<h3>Final report (answer on your own)</h3>
+<div class="field"><label for="names">Your name (and teammates)</label><input type="text" id="names" autocomplete="off" value="${esc(S.cr.names||"")}"></div>
+<p class="note">Write in full sentences. When you finish, you can download your answers as a PDF.</p>
+${[["A","Describe the trend in the brook trout population from 2016 to 2026."],["B","Explain which limiting factor changed in Stony Run. Use at least one number from the data."],["C","Predict what would happen to the trout carrying capacity if land managers saved the remaining hemlocks. Explain your reasoning."]].map(([k,q])=>`<div class="q"><p>Part ${k}. ${q}</p><textarea id="cr${k}" aria-label="Part ${k}">${(S.cr[k]||"").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))}</textarea></div>`).join("")}
+<div class="q preview"><h3>Will Stony Run bounce back?</h3>
+<p class="lede">Scientists say an ecosystem with stable conditions keeps fairly constant numbers and kinds of organisms. After a small disturbance it can recover. After an extreme change it may become a new ecosystem. Compare these two streams.</p>
+<div class="two">${PREVIEW.map(p=>`<figure class="mini"><figcaption><b>${p.t}</b><br><span class="note">${p.d}</span></figcaption>${miniSVG(p)}<div class="key">${p.s.map(s=>`<span><i style="background:${s[1]}"></i>${s[0]}</span>`).join("")}</div></figure>`).join("")}</div>
+<p class="note">Modeled data for the case. Creek chubs are minnows that handle warm water well.</p></div>
+<div class="q"><p>Cliffhanger: if every hemlock in the Stony Run ravine dies, will it look like Pine Run or Laurel Run? Will it bounce back, or become a different ecosystem?</p>${radio("cl",["It will bounce back to the way it was.","It will become a different ecosystem with different species."])}<textarea id="clw" aria-label="Your reason" placeholder="One sentence: why?">${(S.cr.why||"").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))}</textarea></div>${finishBlock()}</div>`];
+
+const CHECK=[
+()=>val("b1")===1&&val("b2")===2?true:"Not yet. Think about how many species each one includes.",
+()=>{let wrong=0,blank=0;SUSPECTS.forEach((s,i)=>{const v=main.querySelector("#s"+i).value;if(v==="")blank++;else if(+v!==s[2])wrong++});
+ return blank?`Classify all ${SUSPECTS.length} suspects first.`:wrong?`${wrong} suspect${wrong>1?"s are":" is"} misclassified. Re-read the descriptions.`:true},
+()=>{const a=near(num("c1"),avg(CANOPY.healthy),0.5),b=near(num("c2"),avg(CANOPY.infested),0.5);
+ if(!a||!b)return"Check your averages: add the five values in a row, then divide by 5.";return val("c3")===0?true:"Your averages are right. Look again at what they show for question 2."},
+()=>{if(!near(num("w1"),avg(SITES.slice(4).map(s=>s[2])),0.1))return"Recheck your average: add the four infested temperatures and divide by 4.";
+ if(val("w2")!==0)return"Look at the dots again. Where are the high temperatures, and how many trout are there?";
+ return val("w3")===1?true:"Which suspect connects to both the missing shade and the warm water?"},
+()=>{const a=num("p1"),b=num("p2");if(!(a>=55&&a<=65))return"Estimate K before 2016: what level did the population bounce around?";
+ if(!(b>=17&&b<=24))return"Estimate the new level: where is the line flattening out by 2024–2026?";return val("p3")===1?true:"Your K values are right. Why can the stream support fewer trout now?"},
+()=>{const ev=[...main.querySelectorAll('input[name="v2"]:checked')].map(x=>+x.value).sort().join();
+ if(val("v1")!==1)return"Choose a claim that explains ALL of the evidence you collected.";
+ if(ev!=="0,2")return"Choose the two pieces of evidence that come from your own data and support the claim.";
+ return val("v3")===0?true:"Choose the reasoning that names the limiting factor and connects it to carrying capacity."}];
+CHECK.splice(5,0,()=>{if(val("e1")!==1)return"Look at the maps. Which group's sampling spots actually represent both sections of the stream?";
+ const ch=[...main.querySelectorAll('input[name="e2"]:checked')].map(x=>+x.value),good=EREASONS.map((r,i)=>r[1]?i:-1).filter(i=>i>=0);
+ if(!ch.length)return"Choose at least one reason.";if(ch.some(i=>!EREASONS[i][1]))return"One of your reasons is not about how the data was collected. A bigger difference or an official name does not make data trustworthy.";
+ if(ch.length<good.length)return`You found ${ch.length} good reason${ch.length>1?"s":""}. There are ${good.length}.`;
+ return val("e3")===1?true:"What would make the other group's samples represent the whole stream?"});
+
+function render(){
+ drawTrail();const i=S.cur;
+ const last=STAGES.length-1;
+ main.innerHTML=`<section class="stage">${BODY[i]()}${i<last?(S.done.includes(i)?"":checkRow)+codeBox(i):""}</section>`;
+ if(i===3)chart("scatter");if(i===4)chart("pop");
+ if(i===last){main.querySelectorAll("textarea").forEach(t=>t.oninput=()=>{S.cr[t.id==="clw"?"why":t.id.slice(2)]=t.value;save()});
+  const r=main.querySelector(`input[name="cl"][value="${S.vote}"]`);if(r)r.checked=true;
+  const nmI=main.querySelector("#names");if(nmI)nmI.oninput=()=>{S.cr.names=nmI.value;save()};
+  main.querySelectorAll('input[name="cl"]').forEach(r=>r.onchange=()=>{S.vote=r.value;save()})}
+}
+main.onclick=e=>{
+ if(e.target.closest("[data-next]")){S.cur=Math.min(S.cur+1,STAGES.length-1);save();render();window.scrollTo({top:trail.offsetTop-12,behavior:"smooth"});return}
+ if(e.target.closest("[data-finish]")){finish();return}
+ if(e.target.closest("[data-pdf]")){downloadPDF();return}
+ if(!e.target.closest("[data-check]"))return;
+ const i=S.cur,r=CHECK[i](),m=main.querySelector(".msg");
+ if(r===true){if(!S.done.includes(i))S.done.push(i);S.unlocked=Math.max(S.unlocked,i+2);save();
+  const sec=main.querySelector(".stage");main.querySelector(".check").remove();sec.insertAdjacentHTML("beforeend",codeBox(i));drawTrail()}
+ else{m.textContent=r;m.className="msg bad"}};
+
+function chart(id){
+ const box=document.getElementById(id);if(!box)return;
+ const draw=()=>{const W=box.clientWidth,H=box.clientHeight,L=46,R=16,T=14,B=40,iw=W-L-R,ih=H-T-B;let g="";
+  if(id==="scatter"){const x=v=>L+(v-16)/(24-16)*iw,y=v=>T+ih-(v/70)*ih;
+   for(let t=16;t<=24;t+=2)g+=`<line x1="${x(t)}" x2="${x(t)}" y1="${T}" y2="${T+ih}" stroke="var(--line)"/><text x="${x(t)}" y="${H-B+18}" text-anchor="middle">${t}</text>`;
+   for(let t=0;t<=70;t+=10)if(W>=420||t%20===0)g+=`<line x1="${L}" x2="${W-R}" y1="${y(t)}" y2="${y(t)}" stroke="var(--line)"/><text x="${L-8}" y="${y(t)+4}" text-anchor="end">${t}</text>`;
+   g+=`<line x1="${x(20)}" x2="${x(20)}" y1="${T}" y2="${T+ih}" stroke="var(--trout)" stroke-dasharray="4 4"/><text x="${x(20)+6}" y="${T+14}">20 °C stress line</text>`;
+   g+=SITES.map(s=>`<circle cx="${x(s[2])}" cy="${y(s[3])}" r="7" fill="${s[1]==="Healthy"?"var(--green)":"var(--trout)"}"/><text x="${x(s[2])+10}" y="${y(s[3])+4}">${s[0]}</text>`).join("");
+   g+=`<text x="${L+iw/2}" y="${H-4}" text-anchor="middle">Max summer water temperature (°C)</text><text transform="translate(12 ${T+ih/2}) rotate(-90)" text-anchor="middle">Trout per 100 m</text>`}
+  else{const x0=2006,x1=2026,x=v=>L+(v-x0)/(x1-x0)*iw,y=v=>T+ih-(v/70)*ih;
+   for(let t=0;t<=70;t+=10)g+=`<line x1="${L}" x2="${W-R}" y1="${y(t)}" y2="${y(t)}" stroke="var(--line)"/><text x="${L-8}" y="${y(t)+4}" text-anchor="end">${t}</text>`;
+   POP.forEach(([yr],k)=>{if(W>=520||k%2===0)g+=`<text x="${x(yr)}" y="${H-B+18}" text-anchor="middle">${yr}</text>`});
+   g+=`<line x1="${x(2016)}" x2="${x(2016)}" y1="${T}" y2="${T+ih}" stroke="var(--trout)" stroke-dasharray="4 4"/><text x="${x(2016)+6}" y="${T+14}">Adelgid found</text>`;
+   g+=`<polyline fill="none" stroke="var(--blue)" stroke-width="3" points="${POP.map(([a,b])=>x(a)+","+y(b)).join(" ")}"/>`+POP.map(([a,b])=>`<circle cx="${x(a)}" cy="${y(b)}" r="5" fill="var(--blue)"/>`).join("");
+   g+=`<text x="${L+iw/2}" y="${H-4}" text-anchor="middle">Survey year</text><text transform="translate(12 ${T+ih/2}) rotate(-90)" text-anchor="middle">Trout per 100 m</text>`}
+  box.innerHTML=`<svg role="img" aria-label="${id==="scatter"?"Scatter plot of water temperature and trout count by site":"Line graph of trout population from 2006 to 2026"}">${g}</svg>`};
+ draw();const ro=new ResizeObserver(draw);ro.observe(box)}
+
+(function trees(){const rnd=(s=>()=>(s=s*16807%2147483647)/2147483647)(7);
+ const far=document.getElementById("far"),near=document.getElementById("near");let f="",n="";
+ for(let i=0;i<22;i++){const x=i*58+rnd()*30,s=.7+rnd()*.5;f+=`<use href="#hem" transform="translate(${x} ${150+rnd()*30}) scale(${s})"/>`}
+ for(let i=0;i<13;i++){const x=i*100+rnd()*40,s=1+rnd()*.6,dead=x>560&&x<1000&&rnd()>.35;n+=`<use href="#hem" transform="translate(${x} ${120+rnd()*40}) scale(${s})" ${dead?'fill="#6b5a3a"':""}/>`}
+ far.innerHTML=f;near.innerHTML=n})();
+
+const $=id=>document.getElementById(id),panel=$("adminPanel"),tools=$("adminTools"),pwForm=$("pwForm");
+$("admin").onclick=()=>{panel.hidden=!panel.hidden;if(!panel.hidden&&!tools.hidden===false)$("pw").focus()};
+pwForm.onsubmit=e=>{e.preventDefault();const m=$("pwMsg");if($("pw").value.trim().toLowerCase()==="carbon"){pwForm.hidden=true;tools.hidden=false;$("pw").value="";m.textContent=""}else{m.textContent="Incorrect password.";m.className="msg bad"}};
+$("logout").onclick=()=>{tools.hidden=true;pwForm.hidden=false;panel.hidden=true};
+$("unlockAll").onclick=()=>{S.unlocked=STAGES.length;save();drawTrail();$("unlockAll").textContent="All stations unlocked"};
+$("reset").onclick=e=>{const b=e.target;if(b.dataset.sure){S={unlocked:1,done:[],cur:0,cr:{},vote:""};save();b.textContent="Start over (erase this device's progress)";delete b.dataset.sure;render()}else{b.dataset.sure=1;b.textContent="Click again to confirm"}};
+const start=()=>render();
+window.claude?.hot?.ready?window.claude.hot.ready(start):start();
+}
+</script>
+
+</body></html>
